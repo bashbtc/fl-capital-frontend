@@ -168,6 +168,24 @@ export type AppGetHelloResponses = {
 
 export type AppGetHelloResponse = AppGetHelloResponses[keyof AppGetHelloResponses];
 
+export type HealthGetReadinessData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/health/ready';
+};
+
+export type HealthGetReadinessResponses = {
+    /**
+     * API и база данных готовы принимать запросы.
+     */
+    200: {
+        status: string;
+    };
+};
+
+export type HealthGetReadinessResponse = HealthGetReadinessResponses[keyof HealthGetReadinessResponses];
+
 export type AuthenticationSignInData = {
     body: SignInDtoWritable;
     path?: never;

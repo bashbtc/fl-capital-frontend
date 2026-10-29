@@ -19,6 +19,30 @@
         "tags": ["Система"]
       }
     },
+    "/health/ready": {
+      "get": {
+        "operationId": "Health_getReadiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API и база данных готовы принимать запросы.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "ok" }
+                  },
+                  "required": ["status"]
+                }
+              }
+            }
+          }
+        },
+        "summary": "Проверить готовность API и базы данных",
+        "tags": ["Система"]
+      }
+    },
     "/auth/sign-in": {
       "post": {
         "description": "Учётная запись без подтверждённого TOTP получает сессию только с access-токеном, доступную исключительно для настройки MFA. Полностью аутентифицированная сессия получает cookie с access- и refresh-токенами.",
