@@ -17,6 +17,7 @@ dist-ssr
 coverage
 test-results
 playwright-report
+.e2e-live/
 
 # Editor directories and files
 .vscode/*

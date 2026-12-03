@@ -1,0 +1,200 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check frontend
+        run: npm run check
+
+  browser:
+    name: Browser contract tests (HTTP fixtures)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chrome and browser dependencies
+        run: npx playwright install --with-deps chrome
+      - name: Test frontend contracts in headed Chrome
+        run: xvfb-run -a npm run test:browser:headed -- browser-tests/auth.spec.ts browser-tests/users.spec.ts browser-tests/users-gaps.spec.ts
+      - name: Upload browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  live-e2e:
+    name: Real-stack user and customer management E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require backend checkout credential
+        env:
+          BACKEND_READ_TOKEN: ${{ secrets.BACKEND_READ_TOKEN }}
+        run: |
+          if [ -z "$BACKEND_READ_TOKEN" ]; then
+            echo "::error::Set the frontend repository Actions secret BACKEND_READ_TOKEN to a fine-grained token with Contents: read access to ramilexe/fl-capital-backend. The default GITHUB_TOKEN cannot read this private sibling repository."
+            exit 1
+          fi
+      - name: Check out frontend
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: frontend
+      - name: Check out matching backend
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ramilexe/fl-capital-backend
+          # Includes the existing Focus contract and the investor print fix.
+          ref: fe546a5bba491c58acc6fad59afdd4248bc7846e
+          path: backend
+          token: ${{ secrets.BACKEND_READ_TOKEN }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+      - name: Install frontend and backend
+        run: npm ci --prefix frontend && npm ci --prefix backend
+      - name: Install Chrome
+        working-directory: frontend
+        run: npx playwright install --with-deps chrome
+      - name: Test real frontend, NestJS API, and isolated PostgreSQL
+        working-directory: frontend
+        run: xvfb-run -a npm run test:e2e:headed
+
+  container:
+    name: Nginx image smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Chrome and browser dependencies
+        run: npx playwright install --with-deps chrome
+      - name: Build production image
+        run: docker build --build-arg VITE_API_URL=https://api.dev.example.com -t flcapital-frontend:ci .
+      - name: Start production image
+        run: docker run --rm --detach --name flcapital-frontend-ci --publish 127.0.0.1:18080:8080 flcapital-frontend:ci
+      - name: Check Nginx routes
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent --output /dev/null http://127.0.0.1:18080/index.html; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18080/index.html
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18080/sign-in
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:18080/password/complete
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18080/assets/missing.js)" = 404
+      - name: Test production image in headed Chrome
+        env:
+          E2E_BASE_URL: http://127.0.0.1:18080
+          E2E_API_URL: https://api.dev.example.com
+        run: xvfb-run -a npm run test:browser:headed -- browser-tests/container.spec.ts
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs flcapital-frontend-ci || true
+      - name: Stop test container
+        if: always()
+        run: docker stop flcapital-frontend-ci || true
+      - name: Upload container browser failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: container-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  dependency-policy:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+  filesystem-security:
+    name: Filesystem security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Scan dependencies and configuration with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.76.0
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          skip-dirs: node_modules
+          format: table
+
+  secret-history:
+    name: Secret history
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Scan Git history with Gitleaks
+        run: >-
+          docker run --rm
+          --volume "${GITHUB_WORKSPACE}:/repo:ro"
+          zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --redact --verbose --exit-code 1

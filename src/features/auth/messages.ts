@@ -1,3 +1,4 @@
+import { apiErrorMessage, ERROR_MESSAGES } from '@/shared/api/error-messages';
 import { ApiError } from '@/shared/api/client';
 
 export function authErrorMessage(
@@ -6,6 +7,8 @@ export function authErrorMessage(
 ): string {
   if (!(error instanceof ApiError))
     return 'Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.';
+  if (error.errorCode && Object.hasOwn(ERROR_MESSAGES, error.errorCode))
+    return apiErrorMessage(error);
   if (error.status === 429)
     return 'Слишком много попыток. Подождите немного и попробуйте снова.';
   if (error.status === 503)

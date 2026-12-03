@@ -1,13 +1,10 @@
 import { ArrowUpRight, Check, CircleDashed, ShieldCheck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
+import { formatDate } from '@/shared/lib/date-time';
 
 export function HomePage({ email, role }: { email: string; role: string }) {
   const roleLabel = role === 'administrator' ? 'Администратор' : 'Пользователь';
-  const today = new Intl.DateTimeFormat('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date());
+  const today = formatDate(new Date());
 
   return (
     <div className="space-y-7 sm:space-y-9">

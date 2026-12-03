@@ -14,7 +14,11 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import App from '@/App';
-import { ApiError, apiRequest } from '@/shared/api/client';
+import {
+  ApiError,
+  apiRequest,
+  setImpersonationContext,
+} from '@/shared/api/client';
 import { protectedRequest, restoreSession } from './auth-api';
 
 const api = 'http://localhost:3000';
@@ -49,6 +53,7 @@ beforeAll(() => {
 });
 afterEach(() => {
   cleanup();
+  setImpersonationContext(undefined);
   server.resetHandlers();
   window.history.replaceState(null, '', '/');
 });
@@ -419,9 +424,14 @@ describe('API session boundary', () => {
 
   it('shares a single refresh across concurrent attempts', async () => {
     let refreshes = 0;
+    let authenticated = false;
     server.use(
+      http.get(`${api}/auth/me`, () =>
+        authenticated ? HttpResponse.json({ user }) : unauthorized(),
+      ),
       http.post(`${api}/auth/refresh`, () => {
         refreshes += 1;
+        authenticated = true;
         return HttpResponse.json({ user });
       }),
     );
@@ -447,6 +457,22 @@ describe('API session boundary', () => {
       status: 401,
     });
     expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry an expired request if the account context changes during refresh', async () => {
+    setImpersonationContext('previous-mode');
+    const request = vi.fn().mockRejectedValue(new ApiError(401));
+    server.use(
+      http.post(`${api}/auth/refresh`, () => {
+        setImpersonationContext(undefined);
+        return HttpResponse.json({ user });
+      }),
+    );
+    await expect(protectedRequest(request)).rejects.toMatchObject({
+      status: 409,
+      errorCode: 'impersonation_context_changed',
+    });
+    expect(request).toHaveBeenCalledOnce();
   });
 
   it('treats 204 as empty', async () => {

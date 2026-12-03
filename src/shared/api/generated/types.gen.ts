@@ -4,8 +4,889 @@ export type ClientOptions = {
     baseUrl: string;
 };
 
+export type KycSignalDto = {
+    code: 'document_processing' | 'fraud_check' | 'gosuslugi' | 'terrorist_extremist' | 'eu_sanctions' | 'un_consolidated_list' | 'ofac' | 'foreign_agent' | 'inn';
+    status: 'passed' | 'attention' | 'manual_review' | 'not_performed' | 'unavailable' | 'not_applicable';
+};
+
+export type KycComparisonDto = {
+    field: 'lastName' | 'firstName' | 'middleName' | 'birthDate' | 'series' | 'number' | 'issuedAt' | 'issuedBy' | 'departmentCode' | 'inn';
+    status: 'matches' | 'differs' | 'missing';
+};
+
+export type KycCheckDto = {
+    checkId: string;
+    customerId: number;
+    personId: number;
+    identityDocumentId: number;
+    fileId: string;
+    fileName: string | null;
+    state: 'queued' | 'submitting' | 'processing' | 'completed' | 'failed' | 'uncertain';
+    stale: boolean;
+    createdBy: number;
+    createdAt: string;
+    completedAt: string | null;
+    errorCode: string | null;
+    checks: Array<KycSignalDto>;
+    comparisons: Array<KycComparisonDto>;
+};
+
+export type KycPageDto = {
+    enabled: boolean;
+    items: Array<KycCheckDto>;
+    nextCursor: string | null;
+};
+
+export type StartKycDto = {
+    version: number;
+    personId: number;
+    identityDocumentId: number;
+    fileId: string;
+};
+
+export type KycFieldValueDto = {
+    field: 'lastName' | 'firstName' | 'middleName' | 'birthDate' | 'series' | 'number' | 'issuedAt' | 'issuedBy' | 'departmentCode' | 'inn';
+    status: 'matches' | 'differs' | 'missing';
+    entered: string | null;
+    recognized: string | null;
+};
+
+export type KycReportDto = {
+    fraudDescription: string | null;
+    checks: Array<KycSignalDto>;
+    comparisons: Array<KycFieldValueDto>;
+};
+
+export type KycExchangeDto = {
+    exchangeId: string;
+    operation: 'submit' | 'result';
+    responseStatus: number | null;
+    errorCode: string | null;
+    truncated: boolean;
+    receivedAt: string;
+};
+
+export type KycExchangePageDto = {
+    items: Array<KycExchangeDto>;
+    nextCursor: string | null;
+};
+
+export type KycExchangeRevealDto = {
+    exchangeId: string;
+    operation: 'submit' | 'result';
+    responseStatus: number | null;
+    errorCode: string | null;
+    truncated: boolean;
+    receivedAt: string;
+    /**
+     * Исходный ответ провайдера в пределах лимита размера; ключи доступа удалены. Может содержать паспортные данные.
+     */
+    responseBody: string | null;
+};
+
+export type ResolveKycDto = {
+    /**
+     * Администратор подтверждает разбор неизвестного исхода отправки перед разрешением новой попытки.
+     */
+    acknowledged: true;
+};
+
+export type CompanyMethodDto = {
+    method: 'req' | 'egrDetails' | 'legalAnalytics' | 'bankruptcyAnalytics';
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'skipped' | 'interrupted';
+    attempt: number;
+    failure: 'invalid_request' | 'access_or_limit_denied' | 'rate_limited' | 'timeout' | 'unavailable' | 'invalid_response' | 'subject_not_found' | 'subject_mismatch' | 'interrupted' | 'deadline' | null;
+};
+
+export type CompanyCheckDto = {
+    checkId: number;
+    customerVersion: number;
+    createdBy: number;
+    author: string | null;
+    createdAt: string;
+    startedAt: string | null;
+    completedAt: string | null;
+    state: 'queued' | 'running' | 'completed' | 'partial' | 'failed';
+    failure: 'invalid_request' | 'access_or_limit_denied' | 'rate_limited' | 'timeout' | 'unavailable' | 'invalid_response' | 'subject_not_found' | 'subject_mismatch' | 'interrupted' | 'deadline' | null;
+    isCurrent: boolean;
+    hasReport: boolean;
+    methods: Array<CompanyMethodDto>;
+};
+
+export type CompanyChecksPageDto = {
+    enabled: boolean;
+    applicable: boolean;
+    nextProviderRequestAt: string | null;
+    items: Array<CompanyCheckDto>;
+    nextCursor: number | null;
+};
+
+export type StartCompanyCheckDto = {
+    customerVersion: number;
+    requestId: string;
+};
+
+export type CompanySnapshotDto = {
+    inn: string;
+    ogrn: string;
+    kpp: string | null;
+    companyName: string;
+    shortName: string | null;
+    legalAddress: string | null;
+};
+
+export type CompanyFactDto = {
+    name: string;
+    value: string;
+};
+
+export type CompanyComparisonDto = {
+    field: 'inn' | 'ogrn' | 'kpp' | 'companyName' | 'shortName' | 'legalAddress';
+    registryValue: string | null;
+    status: 'matches' | 'differs' | 'unavailable';
+};
+
+export type CompanyMarkerDto = {
+    name: string;
+    value: string | boolean | null;
+    isActual: boolean | null;
+};
+
+export type CompanyReportSectionDto = {
+    method: 'req' | 'egrDetails' | 'legalAnalytics' | 'bankruptcyAnalytics';
+    facts: Array<CompanyFactDto>;
+    comparisons: Array<CompanyComparisonDto>;
+    markers: Array<CompanyMarkerDto>;
+};
+
+export type CompanyCheckRevealDto = {
+    schemaVersion: number;
+    check: CompanyCheckDto;
+    snapshot: CompanySnapshotDto;
+    sections: Array<CompanyReportSectionDto>;
+};
+
+export type CompanyCallDto = {
+    method: 'req' | 'egrDetails' | 'legalAnalytics' | 'bankruptcyAnalytics';
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'skipped' | 'interrupted';
+    attempt: number;
+    failure: 'invalid_request' | 'access_or_limit_denied' | 'rate_limited' | 'timeout' | 'unavailable' | 'invalid_response' | 'subject_not_found' | 'subject_mismatch' | 'interrupted' | 'deadline' | null;
+    requestId: number;
+    retryOfRequestId: number | null;
+    receivedAt: string | null;
+    observedAt: string | null;
+    status: number | null;
+    truncated: boolean;
+    acceptedForReport: boolean;
+};
+
+export type CompanyCallsPageDto = {
+    items: Array<CompanyCallDto>;
+    nextCursor: number | null;
+};
+
+export type CompanyCallRevealDto = {
+    method: 'req' | 'egrDetails' | 'legalAnalytics' | 'bankruptcyAnalytics';
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'skipped' | 'interrupted';
+    attempt: number;
+    failure: 'invalid_request' | 'access_or_limit_denied' | 'rate_limited' | 'timeout' | 'unavailable' | 'invalid_response' | 'subject_not_found' | 'subject_mismatch' | 'interrupted' | 'deadline' | null;
+    requestId: number;
+    retryOfRequestId: number | null;
+    receivedAt: string | null;
+    observedAt: string | null;
+    status: number | null;
+    truncated: boolean;
+    acceptedForReport: boolean;
+    contentType: 'application/json' | 'text/html' | 'text/plain' | 'other' | null;
+    /**
+     * Очищенный от секретов ответ, отображается как обычный текст.
+     */
+    body: string | null;
+};
+
+export type InvestorAuthorDto = {
+    userId: number;
+    fullName: string;
+};
+
+export type InvestorTurnoverDto = {
+    year: number;
+    periodStart: string;
+    periodEndExclusive: string;
+    timeZone: string;
+    amount: string;
+    currency: string;
+    calculated: boolean;
+};
+
+export type InvestorSummaryDto = {
+    applicable: boolean;
+    isQualified: boolean | null;
+    qualifiedOn: string | null;
+    assignedBy: InvestorAuthorDto | null;
+    assignedAt: string | null;
+    sourceAttemptId: string | null;
+    investorVersion: number;
+    turnover: InvestorTurnoverDto;
+};
+
+export type InvestorTestDto = {
+    attemptId: string;
+    attemptNumber: number;
+    state: 'draft' | 'completed' | 'cancelled';
+    version: number;
+    createdAt: string;
+    createdBy: InvestorAuthorDto;
+    decisionIsQualified: boolean | null;
+    qualifiedOn: string | null;
+    decidedBy: InvestorAuthorDto | null;
+    decidedAt: string | null;
+};
+
+export type InvestorTestPageDto = {
+    items: Array<InvestorTestDto>;
+    nextCursor: string | null;
+};
+
+export type CreateInvestorTestDto = {
+    requestId: string;
+};
+
+export type InvestorDocumentDto = {
+    documentId: string;
+    kind: 'testing_application' | 'questionnaire' | 'testing_decision' | 'risk_notice' | 'qualification_notice' | 'annual_notice' | 'testing_result_notice';
+    documentNumber: string;
+    templateVersion: string;
+    createdAt: string;
+};
+
+export type InvestorAttachmentDto = {
+    attachmentId: string;
+    fileId: string;
+    fileName: string | null;
+    role: 'package' | 'application' | 'questionnaire' | 'decision' | 'notification' | 'evidence';
+    documentId: string | null;
+    createdAt: string;
+};
+
+export type InvestorTestDetailDto = {
+    attemptId: string;
+    attemptNumber: number;
+    state: 'draft' | 'completed' | 'cancelled';
+    version: number;
+    createdAt: string;
+    createdBy: InvestorAuthorDto;
+    decisionIsQualified: boolean | null;
+    qualifiedOn: string | null;
+    decidedBy: InvestorAuthorDto | null;
+    decidedAt: string | null;
+    documents: Array<InvestorDocumentDto>;
+    attachments: Array<InvestorAttachmentDto>;
+    customerDataChanged: boolean;
+};
+
+export type GenerateInvestorDocumentDto = {
+    kind: 'testing_application' | 'questionnaire' | 'testing_decision' | 'risk_notice' | 'qualification_notice' | 'annual_notice' | 'testing_result_notice';
+};
+
+export type InvestorPreviewDto = {
+    /**
+     * Защищённый сохранённый HTML для печати, содержит персональные данные.
+     */
+    html: string;
+};
+
+export type AttachInvestorScanDto = {
+    attemptVersion: number;
+    fileId: string;
+    role: 'package' | 'application' | 'questionnaire' | 'decision' | 'notification' | 'evidence';
+    documentId?: string;
+};
+
+export type InvestorAttemptVersionDto = {
+    attemptVersion: number;
+};
+
+export type CompleteInvestorTestDto = {
+    attemptVersion: number;
+    investorVersion: number;
+    isQualified: boolean;
+    qualifiedOn?: string;
+    requestId: string;
+};
+
+export type ChangeInvestorQualificationDto = {
+    investorVersion: number;
+    isQualified: boolean;
+    qualifiedOn?: string;
+    sourceAttemptId: string;
+};
+
+export type CustomerStatisticsDto = {
+    available: boolean;
+    turnoverRub: string | null;
+    operationCount: number | null;
+};
+
+export type CustomerDirectoryItemDto = {
+    customerId: number;
+    customerType: 'individual' | 'self_employed' | 'entrepreneur' | 'company';
+    email: string;
+    phone: string;
+    telegram: string;
+    inn: string;
+    companyName: string | null;
+    shortName: string | null;
+    kpp: string | null;
+    ogrn: string | null;
+    ogrnip: string | null;
+    legalAddress: string | null;
+    registrationPlace: string | null;
+    registeredAddress: string | null;
+    usesNpd: boolean;
+    version: number;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+    ready: boolean;
+    hasSignedConsent: boolean;
+    kycState: 'not_started' | 'in_review' | 'passed' | 'attention';
+    displayName: string;
+    statistics: CustomerStatisticsDto;
+};
+
+export type CustomerPageResponseDto = {
+    items: Array<CustomerDirectoryItemDto>;
+    total: number;
+    page: number;
+    limit: number;
+};
+
+export type CustomerDocumentFormatResponseDto = {
+    code: string;
+    countryCode: string;
+    documentTypeCode: string;
+    name: string;
+    seriesPattern: string;
+    numberPattern: string;
+    seriesHint: string;
+    numberHint: string;
+    departmentCodeRequired: boolean;
+    expiresAtRequired: boolean;
+};
+
+export type CustomerCountryResponseDto = {
+    countryId: number;
+    code: string;
+    name: string;
+    callingCode: string | null;
+};
+
+export type IdentityDocumentTypeResponseDto = {
+    identityDocumentTypeId: number;
+    code: string;
+    name: string;
+    enabled: boolean;
+    rulesVersion: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerConfigurationResponseDto = {
+    documentFormats: Array<CustomerDocumentFormatResponseDto>;
+    countries: Array<CustomerCountryResponseDto>;
+    identityDocumentTypes: Array<IdentityDocumentTypeResponseDto>;
+    consentTemplateVersion: string;
+    consentTemplatePlaceholder: boolean;
+};
+
+export type RepresentativeInputDto = {
+    firstName: string;
+    middleName: string;
+    lastName: string;
+    position: string;
+    authority: string;
+};
+
+export type CreateCustomerDto = {
+    customerType: 'individual' | 'self_employed' | 'entrepreneur' | 'company';
+    email: string;
+    /**
+     * Страна телефонного номера (ISO alpha-2), независимая от гражданства. Контекст ввода и проверки; отдельно в БД не сохраняется.
+     */
+    phoneCountry?: string;
+    /**
+     * Телефон по правилам национального плана нумерации. Международный номер или национальный номер с phoneCountry; сохраняется в E.164.
+     */
+    phone: string;
+    telegram: string;
+    inn: string;
+    firstName?: string;
+    middleName?: string;
+    lastName?: string;
+    companyName?: string;
+    shortName?: string;
+    kpp?: string;
+    ogrn?: string;
+    legalAddress?: string;
+    registrationPlace?: string;
+    ogrnip?: string;
+    /**
+     * Адрес регистрации физического лица, являющегося индивидуальным предпринимателем.
+     */
+    registeredAddress?: string;
+    usesNpd?: boolean;
+    representative?: RepresentativeInputDto;
+};
+
+export type CustomerWalletVerificationResponseDto = {
+    customerWalletVerificationId: number;
+    customerId: number;
+    customerWalletId: number;
+    walletVersion: number;
+    state: 'verified' | 'revoked';
+    evidence: string;
+    createdBy: number;
+    createdAt: string;
+};
+
+export type CustomerPersonResponseDto = {
+    customerPersonId: number;
+    customerId: number;
+    personRole: 'individual' | 'representative';
+    firstName: string;
+    middleName: string;
+    lastName: string;
+    position: string | null;
+    authority: string | null;
+    version: number;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerIdentityDocumentResponseDto = {
+    customerIdentityDocumentId: number;
+    customerId: number;
+    customerPersonId: number;
+    revision: number;
+    isCurrent: boolean;
+    documentTypeId: number;
+    numberMask: string;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerReviewResponseDto = {
+    sourceCompanyCheckId: number | null;
+    customerReviewId: number;
+    customerId: number;
+    customerPersonId: number | null;
+    customerIdentityDocumentId: number | null;
+    customerVersion: number;
+    personVersion: number | null;
+    kind: 'kyc' | 'identity_document' | 'representative_authority' | 'npd';
+    state: 'not_started' | 'in_review' | 'passed' | 'attention';
+    evidence: string;
+    expiresOn: string | null;
+    rightToStayRequired: boolean;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerBankAccountResponseDto = {
+    customerBankAccountId: number;
+    customerId: number;
+    bank: string;
+    bik: string;
+    accountNumber: string;
+    correspondentAccount: string;
+    version: number;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerQuestionnaireResponseDto = {
+    customerQuestionnaireId: number;
+    customerId: number;
+    activityDescription: string;
+    purchasePurpose: string;
+    salePurpose: string;
+    version: number;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerWalletResponseDto = {
+    customerWalletId: number;
+    customerId: number;
+    network: 'TRC20' | 'ERC20';
+    address: string;
+    canonicalAddress: string;
+    label: string;
+    ownershipStatus: 'pending' | 'verified' | 'rejected' | 'revoked';
+    verificationMethod: string | null;
+    verificationEvidence: string | null;
+    verifiedBy: number | null;
+    verifiedAt: string | null;
+    version: number;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type DocumentFileResponseDto = {
+    documentFileId: string;
+    customerId: number;
+    customerPersonId: number | null;
+    kind: 'consent' | 'identity' | 'charter' | 'authority' | 'other';
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+    sha256: string;
+    state: 'pending_storage' | 'available' | 'rejected';
+    storageError: string | null;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerConsentResponseDto = {
+    customerConsentId: string;
+    customerId: number;
+    customerPersonId: number;
+    customerIdentityDocumentId: number;
+    templateVersion: string;
+    templateHash: string;
+    placeholder: boolean;
+    state: 'generated' | 'signed_uploaded' | 'revoked' | 'superseded';
+    signedFileId: string | null;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerDetailResponseDto = {
+    customerId: number;
+    customerType: 'individual' | 'self_employed' | 'entrepreneur' | 'company';
+    email: string;
+    phone: string;
+    telegram: string;
+    inn: string;
+    companyName: string | null;
+    shortName: string | null;
+    kpp: string | null;
+    ogrn: string | null;
+    ogrnip: string | null;
+    legalAddress: string | null;
+    registrationPlace: string | null;
+    registeredAddress: string | null;
+    usesNpd: boolean;
+    version: number;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+    walletVerifications: Array<CustomerWalletVerificationResponseDto>;
+    displayName: string;
+    persons: Array<CustomerPersonResponseDto>;
+    identityDocuments: Array<CustomerIdentityDocumentResponseDto>;
+    reviews: Array<CustomerReviewResponseDto>;
+    bankAccounts: Array<CustomerBankAccountResponseDto>;
+    questionnaire: CustomerQuestionnaireResponseDto | null;
+    wallets: Array<CustomerWalletResponseDto>;
+    documents: Array<DocumentFileResponseDto>;
+    consents: Array<CustomerConsentResponseDto>;
+    statistics: CustomerStatisticsDto;
+};
+
+export type FieldIssueResponseDto = {
+    field: string;
+    code: 'required' | 'invalid' | 'invalid_type' | 'invalid_email' | 'invalid_format' | 'invalid_option' | 'invalid_number' | 'invalid_date' | 'too_short' | 'too_long' | 'too_small' | 'too_large' | 'unexpected_field' | 'already_exists';
+};
+
+export type ApplicationErrorResponseDto = {
+    statusCode: number;
+    errorCode: 'invalid_credentials' | 'mfa_code_invalid' | 'mfa_enrollment_required' | 'password_change_required' | 'password_too_long' | 'password_too_short' | 'refresh_session_invalid' | 'refresh_token_invalid' | 'session_inactive' | 'kyc_disabled' | 'kyc_check_not_found' | 'kyc_cursor_invalid' | 'kyc_version_conflict' | 'kyc_identity_invalid' | 'kyc_file_invalid' | 'kyc_check_active' | 'kyc_provider_unavailable' | 'kyc_provider_configuration' | 'kyc_provider_response_invalid' | 'kyc_submission_uncertain' | 'kyc_processing_timeout' | 'kyc_report_pending' | 'company_check_disabled' | 'company_check_not_applicable' | 'company_check_subject_invalid' | 'company_check_version_conflict' | 'company_check_request_conflict' | 'company_check_active' | 'company_check_not_found' | 'company_check_response_not_found' | 'company_check_report_pending' | 'company_check_source_stale' | 'investor_not_applicable' | 'investor_test_not_found' | 'investor_document_not_found' | 'investor_attachment_not_found' | 'investor_version_conflict' | 'investor_state_conflict' | 'investor_request_conflict' | 'investor_data_incomplete' | 'investor_date_invalid' | 'investor_scan_required' | 'investor_attachment_invalid' | 'investor_cursor_invalid' | 'customer_history_not_found' | 'customer_activity_cursor_invalid' | 'customer_authority_context_invalid' | 'customer_bank_account_exists' | 'customer_bank_account_not_found' | 'customer_company_required' | 'customer_data_invalid' | 'customer_document_format_invalid' | 'customer_document_dates_invalid' | 'customer_document_type_unavailable' | 'customer_email_exists' | 'customer_identity_missing' | 'customer_inn_invalid' | 'customer_not_found' | 'customer_note_cursor_invalid' | 'customer_person_not_found' | 'customer_private_data_unavailable' | 'customer_representative_required' | 'customer_representative_separate' | 'customer_review_context_invalid' | 'customer_review_expired' | 'customer_stay_review_invalid' | 'customer_type_transition_invalid' | 'customer_version_conflict' | 'customer_wallet_address_invalid' | 'customer_wallet_exists' | 'customer_wallet_not_found' | 'ownership_not_applicable' | 'ownership_version_conflict' | 'ownership_revision_not_found' | 'ownership_structure_invalid' | 'ownership_cycle' | 'ownership_share_total_invalid' | 'ownership_evidence_invalid' | 'document_ownership_context_invalid' | 'consent_already_attached' | 'consent_attachment_invalid' | 'consent_data_incomplete' | 'consent_not_found' | 'document_authority_context_invalid' | 'document_charter_context_invalid' | 'document_format_invalid' | 'document_not_available' | 'document_not_found' | 'document_pii_forbidden' | 'document_required' | 'document_size_invalid' | 'document_storage_unavailable' | 'administrator_recovery_unavailable' | 'current_password_invalid' | 'password_unchanged' | 'temporary_password_invalid' | 'user_activity_cursor_invalid' | 'user_email_reserved' | 'user_last_administrator' | 'user_not_found' | 'user_own_role_forbidden' | 'user_permission_denied' | 'user_profile_stale' | 'user_role_not_found' | 'user_security_locked' | 'user_self_target_forbidden' | 'user_status_unchanged' | 'session_account_ineligible' | 'session_activity_cursor_invalid' | 'session_not_found' | 'impersonation_actor_ineligible' | 'impersonation_administrator_required' | 'impersonation_already_active' | 'impersonation_context_changed' | 'impersonation_context_required' | 'impersonation_inactive' | 'impersonation_operation_forbidden' | 'impersonation_target_ineligible' | 'validation_failed' | 'invalid_request' | 'unauthenticated' | 'forbidden' | 'not_found' | 'conflict' | 'payload_too_large' | 'unsupported_media_type' | 'rate_limit_exceeded' | 'service_unavailable' | 'internal_error' | 'mfa_required' | 'missing_credentials' | 'email_unverified' | 'mfa_already_enrolled';
+    issues: Array<FieldIssueResponseDto>;
+    requestId?: string;
+};
+
+export type UpdateCustomerDto = {
+    customerType?: 'individual' | 'self_employed' | 'entrepreneur' | 'company';
+    email?: string;
+    /**
+     * Страна телефонного номера (ISO alpha-2), независимая от гражданства. Контекст ввода и проверки; отдельно в БД не сохраняется.
+     */
+    phoneCountry?: string;
+    /**
+     * Телефон по правилам национального плана нумерации. Международный номер или национальный номер с phoneCountry; сохраняется в E.164.
+     */
+    phone?: string;
+    telegram?: string;
+    inn?: string;
+    firstName?: string;
+    middleName?: string;
+    lastName?: string;
+    companyName?: string;
+    shortName?: string;
+    kpp?: string;
+    ogrn?: string;
+    legalAddress?: string;
+    registrationPlace?: string;
+    ogrnip?: string;
+    /**
+     * Адрес регистрации физического лица, являющегося индивидуальным предпринимателем.
+     */
+    registeredAddress?: string;
+    usesNpd?: boolean;
+    representative?: RepresentativeInputDto;
+    version: number;
+};
+
+export type UpdateRepresentativeDto = {
+    firstName: string;
+    middleName: string;
+    lastName: string;
+    position: string;
+    authority: string;
+    version: number;
+};
+
+export type BankAccountInputDto = {
+    bank: string;
+    bik: string;
+    accountNumber: string;
+    correspondentAccount: string;
+};
+
+export type UpdateBankAccountDto = {
+    bank: string;
+    bik: string;
+    accountNumber: string;
+    correspondentAccount: string;
+    version: number;
+};
+
+export type CustomerQuestionnaireDto = {
+    version: number;
+    activityDescription: string;
+    purchasePurpose: string;
+    salePurpose: string;
+};
+
+export type CustomerNoteResponseDto = {
+    authorDisplayName: string | null;
+    customerNoteId: number;
+    customerId: number;
+    text: string;
+    createdBy: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerNotePageResponseDto = {
+    items: Array<CustomerNoteResponseDto>;
+    nextCursor: string | null;
+};
+
+export type CustomerNoteInputDto = {
+    text: string;
+};
+
+export type CustomerIdentityInputDto = {
+    version: number;
+    /**
+     * Версия правил конкретного образца документа. Для другого или ранее выданного образца поле не передаётся; ручная проверка сохраняется.
+     */
+    formatCode?: string;
+    documentTypeId: number;
+    birthDate: string;
+    citizenship: string;
+    address: string;
+    number: string;
+    series?: string;
+    issuedAt: string;
+    issuedBy: string;
+    issuingCountry: string;
+    departmentCode?: string;
+    expiresAt?: string;
+    rightToStayDocument?: string;
+    rightToStayExpiresAt?: string;
+};
+
+export type CustomerReviewInputDto = {
+    version: number;
+    sourceCompanyCheckId?: number;
+    kind: 'kyc' | 'identity_document' | 'representative_authority' | 'npd';
+    state: 'not_started' | 'in_review' | 'passed' | 'attention';
+    personId?: number;
+    evidence: string;
+    expiresOn?: string;
+    rightToStayRequired?: boolean;
+};
+
+export type CustomerWalletInputDto = {
+    network: 'TRC20' | 'ERC20';
+    address: string;
+    label: string;
+};
+
+export type CustomerVersionDto = {
+    version: number;
+};
+
+export type CustomerHistoryChangeDto = {
+    field: string;
+    from: string | number | boolean | null;
+    to: string | number | boolean | null;
+};
+
+export type CustomerHistoryRevealDto = {
+    changes: Array<CustomerHistoryChangeDto>;
+};
+
+export type CustomerReadinessCheckDto = {
+    code: string;
+    label: string;
+    passed: boolean;
+};
+
+export type CustomerReadinessDto = {
+    ready: boolean;
+    checks: Array<CustomerReadinessCheckDto>;
+    missingSteps: Array<string>;
+    evaluatedAt: string;
+    version: number;
+};
+
+export type CustomerActivityItemDto = {
+    id: string;
+    occurredAt: string;
+    action: string;
+    actorUserId: number | null;
+    effectiveUserId: number | null;
+    actorDisplayName: string | null;
+    impersonationSessionUuid: string | null;
+    details: {
+        [key: string]: unknown;
+    };
+};
+
+export type CustomerActivityPageDto = {
+    items: Array<CustomerActivityItemDto>;
+    nextCursor: string | null;
+};
+
+export type OwnershipRevisionDto = {
+    revision: number;
+    savedAt: string;
+    savedBy: string | null;
+};
+
+export type OwnershipSummaryDto = {
+    applicable: boolean;
+    current: OwnershipRevisionDto | null;
+};
+
+export type OwnershipHistoryDto = {
+    items: Array<OwnershipRevisionDto>;
+    nextBefore: number | null;
+};
+
+export type OwnershipPartyDto = {
+    id: string;
+    kind: 'person' | 'company';
+    name: string;
+    registrationCountry?: string;
+    registrationNumber?: string;
+};
+
+export type OwnershipRelationshipDto = {
+    id: string;
+    /**
+     * root или UUID организации в этой структуре.
+     */
+    companyId: string;
+    ownerId: string;
+    kind: 'equity' | 'control';
+    /**
+     * Процент доли в капитале, до четырёх знаков после точки. null для неизвестной доли или иного контроля.
+     */
+    share: string | null;
+    basis?: string;
+};
+
+export type OwnershipBeneficiaryDto = {
+    partyId: string;
+    basis: string;
+    relationshipIds: Array<string>;
+};
+
+export type OwnershipEvidenceDto = {
+    fileId: string;
+    partyIds: Array<string>;
+    relationshipIds: Array<string>;
+};
+
+export type OwnershipSnapshotDto = {
+    parties: Array<OwnershipPartyDto>;
+    relationships: Array<OwnershipRelationshipDto>;
+    beneficiaries: Array<OwnershipBeneficiaryDto>;
+    evidence: Array<OwnershipEvidenceDto>;
+    notes?: string;
+};
+
+export type OwnershipFileDto = {
+    fileId: string;
+    name: string;
+    state: 'pending_storage' | 'available' | 'rejected';
+};
+
+export type OwnershipRevealDto = {
+    revision: number;
+    savedAt: string;
+    savedBy: string | null;
+    snapshot: OwnershipSnapshotDto;
+    files: Array<OwnershipFileDto>;
+};
+
+export type OwnershipEvidencePageDto = {
+    items: Array<OwnershipFileDto>;
+    nextBefore: string | null;
+};
+
+export type SaveOwnershipDto = {
+    expectedRevision: number | null;
+    snapshot: OwnershipSnapshotDto;
+};
+
+export type GenerateCustomerConsentDto = {
+    representativeId?: number;
+};
+
+export type AttachSignedConsentDto = {
+    fileId: string;
+};
+
 export type SignInDto = {
     email: string;
+};
+
+export type ImpersonationContextResponseDto = {
+    sessionUuid: string;
+    actorUserId: number;
+    actorEmail: string;
+    targetUserId: number;
+    targetEmail: string;
+    expiresAt: string;
+    /**
+     * Режим уже завершился; разрешено только явное возвращение в собственный аккаунт.
+     */
+    ended: boolean;
 };
 
 export type AuthRoleResponseDto = {
@@ -15,6 +896,8 @@ export type AuthRoleResponseDto = {
 };
 
 export type AuthPrincipalResponseDto = {
+    capabilities?: Array<'customer.history.read' | 'customer.history.reveal' | 'customer.ownership.read' | 'customer.ownership.reveal' | 'customer.ownership.write' | 'customer.read' | 'customer.write' | 'customer.pii.read' | 'customer.pii.write' | 'customer.review' | 'customer.document.read' | 'customer.document.write' | 'user.provision' | 'user.read' | 'user.update' | 'user.assign-administrator' | 'user.block' | 'user.reset-password' | 'user.reset-mfa' | 'user.session.read' | 'user.session.revoke' | 'user.impersonate'>;
+    impersonation?: ImpersonationContextResponseDto;
     userId: number;
     email: string;
     role: AuthRoleResponseDto;
@@ -101,34 +984,140 @@ export type SessionActivityPageResponseDto = {
     nextCursor: string | null;
 };
 
+export type UserAdministrationResponseDto = {
+    userId: number;
+    firstName: string;
+    middleName: string;
+    lastName: string;
+    email: string;
+    role: 'administrator' | 'user';
+    status: 'active' | 'blocked';
+    mfaState: 'enrolled' | 'enrollment_required';
+    mustChangePassword: boolean;
+    lastSignedInAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type UserPageResponseDto = {
+    items: Array<UserAdministrationResponseDto>;
+    page: number;
+    pageSize: number;
+    total: number;
+    pages: number;
+};
+
+export type UserActivityResponseDto = {
+    id: string;
+    occurredAt: string;
+    type: 'customer.created' | 'customer.updated' | 'customer.type_changed' | 'customer.representative_added' | 'customer.representative_updated' | 'customer.identity_document_updated' | 'customer.pii_viewed' | 'customer.review_recorded' | 'customer.bank_account_added' | 'customer.bank_account_updated' | 'customer.questionnaire_updated' | 'customer.note_added' | 'customer.audit_changes_viewed' | 'customer.wallet_deleted' | 'customer.wallet_added' | 'customer.wallet_verified' | 'customer.wallet_revoked' | 'customer.document_uploaded' | 'customer.document_checked' | 'customer.document_stored' | 'customer.document_downloaded' | 'customer.consent_generated' | 'customer.consent_viewed' | 'customer.consent_signed_file_added' | 'user.created' | 'user.profile_updated' | 'user.role_changed' | 'user.blocked' | 'user.unblocked' | 'user.password_reset' | 'user.mfa_reset' | 'user.session_revoked' | 'impersonation.started' | 'impersonation.ended' | 'impersonation.expired' | 'impersonation.revoked' | 'session.listed' | 'sign_in' | 'access' | 'refresh';
+    source: 'audit' | 'session';
+    actorKind: 'user' | 'system' | 'service' | null;
+    actorId: string | null;
+    effectiveUserId: number | null;
+    payloadVersion: number | null;
+    resourceType: string;
+    resourceId: string;
+    actorSessionUuid: string | null;
+    impersonationSessionUuid: string | null;
+    subjectUserId: number;
+    reason: string | null;
+    actorUserId: number | null;
+    /**
+     * Текущее отображаемое имя реального автора; historical identity определяется ID.
+     */
+    actorDisplayName: string | null;
+    /**
+     * Имя пользователя, от имени которого выполнено действие.
+     */
+    effectiveDisplayName: string | null;
+    sessionUuid: string | null;
+    details: {
+        [key: string]: unknown;
+    } | null;
+};
+
+export type UserActivityPageResponseDto = {
+    items: Array<UserActivityResponseDto>;
+    nextCursor: string | null;
+};
+
+export type UserSessionResponseDto = {
+    id: string;
+    current: boolean;
+    signedInAt: string;
+    lastSeenAt: string;
+    expiresAt: string;
+    signIn: SessionSignInSummaryResponseDto;
+    /**
+     * Нормализованный доверенный адрес клиента.
+     */
+    ipAddress: string | null;
+    lastIpChangedAt: string | null;
+    location: SessionLocationResponseDto;
+    client: SessionClientResponseDto;
+    authenticationMethods: Array<'pwd' | 'mfa'>;
+    state: 'active' | 'ended';
+    revokedAt: string | null;
+    revokeReason: 'user_sign_out' | 'sign_out_all' | 'password_change' | 'password_reset' | 'mfa_change' | 'account_disabled' | 'refresh_reuse' | 'token_revoked' | null;
+};
+
+export type UserSessionPageResponseDto = {
+    items: Array<UserSessionResponseDto>;
+    page: number;
+    pageSize: number;
+    total: number;
+    pages: number;
+};
+
 export type CreateUserDto = {
+    firstName: string;
+    middleName: string;
+    lastName: string;
     email: string;
     roleCode: 'administrator' | 'user';
 };
 
-export type ProvisionedUserResponseDto = {
-    userId: number;
-    email: string;
-    role: string;
-    mustChangePassword: boolean;
+export type UserProvisioningResponseDto = {
+    user: UserAdministrationResponseDto;
+    /**
+     * Временный пароль, показываемый администратору один раз.
+     */
+    readonly temporaryPassword: string;
     temporaryPasswordExpiresAt: string;
 };
 
-export type UserProvisioningResponseDto = {
-    user: ProvisionedUserResponseDto;
+export type UpdateUserDto = {
+    firstName: string;
+    middleName: string;
+    lastName: string;
+    email: string;
+    roleCode: 'administrator' | 'user';
     /**
-     * Случайный временный пароль, который показывается администратору один раз.
+     * Значение updatedAt из последнего прочитанного профиля.
      */
-    readonly temporaryPassword: string;
+    expectedUpdatedAt: string;
+};
+
+export type UserActionReasonDto = {
+    reason: string;
+};
+
+export type OptionalUserActionReasonDto = {
+    reason?: string;
 };
 
 export type PasswordResetResponseDto = {
     userId: number;
-    /**
-     * Случайный временный пароль, который показывается администратору один раз.
-     */
     readonly temporaryPassword: string;
     temporaryPasswordExpiresAt: string;
+};
+
+export type StartImpersonationDto = {
+    /**
+     * ID обычного пользователя, от имени которого начнётся работа.
+     */
+    targetUserId: number;
 };
 
 export type SignInDtoWritable = {
@@ -144,7 +1133,8 @@ export type CompletePasswordDtoWritable = {
 };
 
 export type UserProvisioningResponseDtoWritable = {
-    user: ProvisionedUserResponseDto;
+    user: UserAdministrationResponseDto;
+    temporaryPasswordExpiresAt: string;
 };
 
 export type PasswordResetResponseDtoWritable = {
@@ -152,12 +1142,3278 @@ export type PasswordResetResponseDtoWritable = {
     temporaryPasswordExpiresAt: string;
 };
 
+export type KycListData = {
+    body?: never;
+    path: {
+        /**
+         * ID клиента.
+         */
+        customerId: number;
+    };
+    query: {
+        cursor?: string;
+        personId: number;
+    };
+    url: '/customers/{customerId}/kyc';
+};
+
+export type KycListErrors = {
+    /**
+     * Неверные поля или скан паспорта.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Версия устарела или проверка уже выполняется.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Интеграция отключена, недоступна или не разрешена тарифом Beorg.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type KycListError = KycListErrors[keyof KycListErrors];
+
+export type KycListResponses = {
+    /**
+     * История попыток без персональных значений.
+     */
+    200: KycPageDto;
+};
+
+export type KycListResponse = KycListResponses[keyof KycListResponses];
+
+export type KycStartData = {
+    body: StartKycDto;
+    path: {
+        /**
+         * ID клиента.
+         */
+        customerId: number;
+    };
+    query?: never;
+    url: '/customers/{customerId}/kyc';
+};
+
+export type KycStartErrors = {
+    /**
+     * Неверные поля или скан паспорта.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Версия устарела или проверка уже выполняется.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Интеграция отключена, недоступна или не разрешена тарифом Beorg.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type KycStartError = KycStartErrors[keyof KycStartErrors];
+
+export type KycStartResponses = {
+    /**
+     * Попытка создана и поставлена в очередь.
+     */
+    201: KycCheckDto;
+};
+
+export type KycStartResponse = KycStartResponses[keyof KycStartResponses];
+
+export type KycRevealData = {
+    body?: never;
+    path: {
+        /**
+         * ID попытки Beorg.
+         */
+        checkId: string;
+        /**
+         * ID клиента.
+         */
+        customerId: number;
+    };
+    query?: never;
+    url: '/customers/{customerId}/kyc/{checkId}/reveal';
+};
+
+export type KycRevealErrors = {
+    /**
+     * Неверные поля или скан паспорта.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Версия устарела или проверка уже выполняется.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Интеграция отключена, недоступна или не разрешена тарифом Beorg.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type KycRevealError = KycRevealErrors[keyof KycRevealErrors];
+
+export type KycRevealResponses = {
+    /**
+     * Данные отчёта раскрыты с записью аудита доступа.
+     */
+    201: KycReportDto;
+};
+
+export type KycRevealResponse = KycRevealResponses[keyof KycRevealResponses];
+
+export type KycResponsesData = {
+    body?: never;
+    path: {
+        /**
+         * ID попытки Beorg.
+         */
+        checkId: string;
+        /**
+         * ID клиента.
+         */
+        customerId: number;
+    };
+    query?: {
+        cursor?: string;
+    };
+    url: '/customers/{customerId}/kyc/{checkId}/responses';
+};
+
+export type KycResponsesErrors = {
+    /**
+     * Неверные поля или скан паспорта.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Версия устарела или проверка уже выполняется.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Интеграция отключена, недоступна или не разрешена тарифом Beorg.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type KycResponsesError = KycResponsesErrors[keyof KycResponsesErrors];
+
+export type KycResponsesResponses = {
+    /**
+     * Метаданные ответов выбранной попытки.
+     */
+    200: KycExchangePageDto;
+};
+
+export type KycResponsesResponse = KycResponsesResponses[keyof KycResponsesResponses];
+
+export type KycRevealResponseData = {
+    body?: never;
+    path: {
+        /**
+         * ID попытки Beorg.
+         */
+        checkId: string;
+        /**
+         * ID клиента.
+         */
+        customerId: number;
+        /**
+         * ID сохранённого ответа.
+         */
+        exchangeId: string;
+    };
+    query?: never;
+    url: '/customers/{customerId}/kyc/{checkId}/responses/{exchangeId}/reveal';
+};
+
+export type KycRevealResponseErrors = {
+    /**
+     * Неверные поля или скан паспорта.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Версия устарела или проверка уже выполняется.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Интеграция отключена, недоступна или не разрешена тарифом Beorg.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type KycRevealResponseError = KycRevealResponseErrors[keyof KycRevealResponseErrors];
+
+export type KycRevealResponseResponses = {
+    /**
+     * Исходный ответ раскрыт с записью аудита доступа.
+     */
+    201: KycExchangeRevealDto;
+};
+
+export type KycRevealResponseResponse = KycRevealResponseResponses[keyof KycRevealResponseResponses];
+
+export type KycResolveData = {
+    body: ResolveKycDto;
+    path: {
+        /**
+         * ID попытки Beorg.
+         */
+        checkId: string;
+        /**
+         * ID клиента.
+         */
+        customerId: number;
+    };
+    query?: never;
+    url: '/customers/{customerId}/kyc/{checkId}/resolve';
+};
+
+export type KycResolveErrors = {
+    /**
+     * Неверные поля или скан паспорта.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Версия устарела или проверка уже выполняется.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Интеграция отключена, недоступна или не разрешена тарифом Beorg.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type KycResolveError = KycResolveErrors[keyof KycResolveErrors];
+
+export type KycResolveResponses = {
+    /**
+     * Разбор отправки подтверждён; разрешена новая явная попытка.
+     */
+    201: KycCheckDto;
+};
+
+export type KycResolveResponse = KycResolveResponses[keyof KycResolveResponses];
+
+export type CompanyCheckListData = {
+    body?: never;
+    path: {
+        customerId: number;
+    };
+    query?: {
+        /**
+         * Позиция следующей страницы истории.
+         */
+        cursor?: number;
+        /**
+         * Размер страницы.
+         */
+        limit?: number;
+    };
+    url: '/customers/{customerId}/company-checks';
+};
+
+export type CompanyCheckListErrors = {
+    /**
+     * Некорректные реквизиты запроса.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или ответ не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CompanyCheckListError = CompanyCheckListErrors[keyof CompanyCheckListErrors];
+
+export type CompanyCheckListResponses = {
+    /**
+     * Страница истории без защищённых сведений.
+     */
+    200: CompanyChecksPageDto;
+};
+
+export type CompanyCheckListResponse = CompanyCheckListResponses[keyof CompanyCheckListResponses];
+
+export type CompanyCheckStartData = {
+    body: StartCompanyCheckDto;
+    path: {
+        customerId: number;
+    };
+    query?: never;
+    url: '/customers/{customerId}/company-checks';
+};
+
+export type CompanyCheckStartErrors = {
+    /**
+     * Некорректные реквизиты запроса.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или ответ не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Версия устарела, уже есть активная попытка или изменена повторная команда.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Интеграция отключена или неприменима.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CompanyCheckStartError = CompanyCheckStartErrors[keyof CompanyCheckStartErrors];
+
+export type CompanyCheckStartResponses = {
+    /**
+     * Попытка зарегистрирована.
+     */
+    201: CompanyCheckDto;
+};
+
+export type CompanyCheckStartResponse = CompanyCheckStartResponses[keyof CompanyCheckStartResponses];
+
+export type CompanyCheckDetailData = {
+    body?: never;
+    path: {
+        checkId: number;
+        customerId: number;
+    };
+    query?: never;
+    url: '/customers/{customerId}/company-checks/{checkId}';
+};
+
+export type CompanyCheckDetailErrors = {
+    /**
+     * Некорректные реквизиты запроса.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или ответ не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CompanyCheckDetailError = CompanyCheckDetailErrors[keyof CompanyCheckDetailErrors];
+
+export type CompanyCheckDetailResponses = {
+    /**
+     * Техническое состояние и статусы методов.
+     */
+    200: CompanyCheckDto;
+};
+
+export type CompanyCheckDetailResponse = CompanyCheckDetailResponses[keyof CompanyCheckDetailResponses];
+
+export type CompanyCheckRevealData = {
+    body?: never;
+    path: {
+        checkId: number;
+        customerId: number;
+    };
+    query?: never;
+    url: '/customers/{customerId}/company-checks/{checkId}/reveal';
+};
+
+export type CompanyCheckRevealErrors = {
+    /**
+     * Некорректные реквизиты запроса.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или ответ не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Данных для отчёта пока нет.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CompanyCheckRevealError = CompanyCheckRevealErrors[keyof CompanyCheckRevealErrors];
+
+export type CompanyCheckRevealResponses = {
+    /**
+     * Защищённый отчёт и снимок карточки.
+     */
+    200: CompanyCheckRevealDto;
+};
+
+export type CompanyCheckRevealResponse = CompanyCheckRevealResponses[keyof CompanyCheckRevealResponses];
+
+export type CompanyCheckRequestsData = {
+    body?: never;
+    path: {
+        checkId: number;
+        customerId: number;
+    };
+    query?: {
+        /**
+         * Позиция следующей страницы истории.
+         */
+        cursor?: number;
+        /**
+         * Размер страницы.
+         */
+        limit?: number;
+    };
+    url: '/customers/{customerId}/company-checks/{checkId}/requests';
+};
+
+export type CompanyCheckRequestsErrors = {
+    /**
+     * Некорректные реквизиты запроса.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или ответ не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CompanyCheckRequestsError = CompanyCheckRequestsErrors[keyof CompanyCheckRequestsErrors];
+
+export type CompanyCheckRequestsResponses = {
+    /**
+     * Страница технического журнала вызовов.
+     */
+    200: CompanyCallsPageDto;
+};
+
+export type CompanyCheckRequestsResponse = CompanyCheckRequestsResponses[keyof CompanyCheckRequestsResponses];
+
+export type CompanyCheckResponseData = {
+    body?: never;
+    path: {
+        checkId: number;
+        customerId: number;
+        requestId: number;
+    };
+    query?: never;
+    url: '/customers/{customerId}/company-checks/{checkId}/requests/{requestId}/reveal';
+};
+
+export type CompanyCheckResponseErrors = {
+    /**
+     * Некорректные реквизиты запроса.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или ответ не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CompanyCheckResponseError = CompanyCheckResponseErrors[keyof CompanyCheckResponseErrors];
+
+export type CompanyCheckResponseResponses = {
+    /**
+     * Наблюдаемый технический исход и сохранённый текст ответа.
+     */
+    200: CompanyCallRevealDto;
+};
+
+export type CompanyCheckResponseResponse = CompanyCheckResponseResponses[keyof CompanyCheckResponseResponses];
+
+export type InvestorsSummaryData = {
+    body?: never;
+    path: {
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor';
+};
+
+export type InvestorsSummaryErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsSummaryError = InvestorsSummaryErrors[keyof InvestorsSummaryErrors];
+
+export type InvestorsSummaryResponses = {
+    /**
+     * Данные получены.
+     */
+    200: InvestorSummaryDto;
+};
+
+export type InvestorsSummaryResponse = InvestorsSummaryResponses[keyof InvestorsSummaryResponses];
+
+export type InvestorsListData = {
+    body?: never;
+    path: {
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: {
+        cursor?: string;
+        limit?: number;
+    };
+    url: '/customers/{id}/investor/tests';
+};
+
+export type InvestorsListErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsListError = InvestorsListErrors[keyof InvestorsListErrors];
+
+export type InvestorsListResponses = {
+    /**
+     * Данные получены.
+     */
+    200: InvestorTestPageDto;
+};
+
+export type InvestorsListResponse = InvestorsListResponses[keyof InvestorsListResponses];
+
+export type InvestorsCreateData = {
+    body: CreateInvestorTestDto;
+    path: {
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/tests';
+};
+
+export type InvestorsCreateErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsCreateError = InvestorsCreateErrors[keyof InvestorsCreateErrors];
+
+export type InvestorsCreateResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: InvestorTestDetailDto;
+};
+
+export type InvestorsCreateResponse = InvestorsCreateResponses[keyof InvestorsCreateResponses];
+
+export type InvestorsDetailData = {
+    body?: never;
+    path: {
+        attemptId: string;
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/tests/{attemptId}';
+};
+
+export type InvestorsDetailErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsDetailError = InvestorsDetailErrors[keyof InvestorsDetailErrors];
+
+export type InvestorsDetailResponses = {
+    /**
+     * Данные получены.
+     */
+    200: InvestorTestDetailDto;
+};
+
+export type InvestorsDetailResponse = InvestorsDetailResponses[keyof InvestorsDetailResponses];
+
+export type InvestorsGenerateData = {
+    body: GenerateInvestorDocumentDto;
+    path: {
+        attemptId: string;
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/tests/{attemptId}/documents';
+};
+
+export type InvestorsGenerateErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsGenerateError = InvestorsGenerateErrors[keyof InvestorsGenerateErrors];
+
+export type InvestorsGenerateResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: InvestorDocumentDto;
+};
+
+export type InvestorsGenerateResponse = InvestorsGenerateResponses[keyof InvestorsGenerateResponses];
+
+export type InvestorsPreviewData = {
+    body?: never;
+    path: {
+        documentId: string;
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/documents/{documentId}/preview';
+};
+
+export type InvestorsPreviewErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsPreviewError = InvestorsPreviewErrors[keyof InvestorsPreviewErrors];
+
+export type InvestorsPreviewResponses = {
+    /**
+     * Данные получены.
+     */
+    200: InvestorPreviewDto;
+};
+
+export type InvestorsPreviewResponse = InvestorsPreviewResponses[keyof InvestorsPreviewResponses];
+
+export type InvestorsAttachData = {
+    body: AttachInvestorScanDto;
+    path: {
+        attemptId: string;
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/tests/{attemptId}/attachments';
+};
+
+export type InvestorsAttachErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsAttachError = InvestorsAttachErrors[keyof InvestorsAttachErrors];
+
+export type InvestorsAttachResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: InvestorTestDetailDto;
+};
+
+export type InvestorsAttachResponse = InvestorsAttachResponses[keyof InvestorsAttachResponses];
+
+export type InvestorsUnlinkData = {
+    body: InvestorAttemptVersionDto;
+    path: {
+        attachmentId: string;
+        attemptId: string;
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/tests/{attemptId}/attachments/{attachmentId}';
+};
+
+export type InvestorsUnlinkErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsUnlinkError = InvestorsUnlinkErrors[keyof InvestorsUnlinkErrors];
+
+export type InvestorsUnlinkResponses = {
+    /**
+     * Данные получены.
+     */
+    200: InvestorTestDetailDto;
+};
+
+export type InvestorsUnlinkResponse = InvestorsUnlinkResponses[keyof InvestorsUnlinkResponses];
+
+export type InvestorsCompleteData = {
+    body: CompleteInvestorTestDto;
+    path: {
+        attemptId: string;
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/tests/{attemptId}/complete';
+};
+
+export type InvestorsCompleteErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsCompleteError = InvestorsCompleteErrors[keyof InvestorsCompleteErrors];
+
+export type InvestorsCompleteResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: InvestorTestDetailDto;
+};
+
+export type InvestorsCompleteResponse = InvestorsCompleteResponses[keyof InvestorsCompleteResponses];
+
+export type InvestorsCancelData = {
+    body: InvestorAttemptVersionDto;
+    path: {
+        attemptId: string;
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/tests/{attemptId}/cancel';
+};
+
+export type InvestorsCancelErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsCancelError = InvestorsCancelErrors[keyof InvestorsCancelErrors];
+
+export type InvestorsCancelResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: InvestorTestDetailDto;
+};
+
+export type InvestorsCancelResponse = InvestorsCancelResponses[keyof InvestorsCancelResponses];
+
+export type InvestorsChangeData = {
+    body: ChangeInvestorQualificationDto;
+    path: {
+        /**
+         * ID клиента.
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/investor/qualification';
+};
+
+export type InvestorsChangeErrors = {
+    /**
+     * Некорректная дата, версия или скан.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Необходим вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Нужны права администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент, попытка или документ не найден.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Устаревшая версия, завершённая попытка или конфликт повторного запроса.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Не применимо к организации или недостаточно данных клиента.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type InvestorsChangeError = InvestorsChangeErrors[keyof InvestorsChangeErrors];
+
+export type InvestorsChangeResponses = {
+    /**
+     * Данные получены.
+     */
+    200: InvestorSummaryDto;
+};
+
+export type InvestorsChangeResponse = InvestorsChangeResponses[keyof InvestorsChangeResponses];
+
+export type CustomersListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        direction?: 'asc' | 'desc';
+        limit?: unknown;
+        page?: unknown;
+        search?: string;
+        sort?: 'createdAt' | 'name';
+        type?: 'individual' | 'self_employed' | 'entrepreneur' | 'company';
+    };
+    url: '/customers';
+};
+
+export type CustomersListErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersListError = CustomersListErrors[keyof CustomersListErrors];
+
+export type CustomersListResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerPageResponseDto;
+};
+
+export type CustomersListResponse = CustomersListResponses[keyof CustomersListResponses];
+
+export type CustomersCreateData = {
+    body: CreateCustomerDto;
+    path?: never;
+    query?: never;
+    url: '/customers';
+};
+
+export type CustomersCreateErrors = {
+    /**
+     * Проверьте выделенные поля.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersCreateError = CustomersCreateErrors[keyof CustomersCreateErrors];
+
+export type CustomersCreateResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerDetailResponseDto;
+};
+
+export type CustomersCreateResponse = CustomersCreateResponses[keyof CustomersCreateResponses];
+
+export type CustomersConfigurationData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/customers/configuration';
+};
+
+export type CustomersConfigurationErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersConfigurationError = CustomersConfigurationErrors[keyof CustomersConfigurationErrors];
+
+export type CustomersConfigurationResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerConfigurationResponseDto;
+};
+
+export type CustomersConfigurationResponse = CustomersConfigurationResponses[keyof CustomersConfigurationResponses];
+
+export type CustomersGetData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}';
+};
+
+export type CustomersGetErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersGetError = CustomersGetErrors[keyof CustomersGetErrors];
+
+export type CustomersGetResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerDetailResponseDto;
+};
+
+export type CustomersGetResponse = CustomersGetResponses[keyof CustomersGetResponses];
+
+export type CustomersUpdateData = {
+    body: UpdateCustomerDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}';
+};
+
+export type CustomersUpdateErrors = {
+    /**
+     * Проверьте выделенные поля.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersUpdateError = CustomersUpdateErrors[keyof CustomersUpdateErrors];
+
+export type CustomersUpdateResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerDetailResponseDto;
+};
+
+export type CustomersUpdateResponse = CustomersUpdateResponses[keyof CustomersUpdateResponses];
+
+export type CustomersRepresentativesData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/representatives';
+};
+
+export type CustomersRepresentativesErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersRepresentativesError = CustomersRepresentativesErrors[keyof CustomersRepresentativesErrors];
+
+export type CustomersRepresentativesResponses = {
+    /**
+     * Данные получены.
+     */
+    200: Array<CustomerPersonResponseDto>;
+};
+
+export type CustomersRepresentativesResponse = CustomersRepresentativesResponses[keyof CustomersRepresentativesResponses];
+
+export type CustomersAddRepresentativeData = {
+    body: RepresentativeInputDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/representatives';
+};
+
+export type CustomersAddRepresentativeErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersAddRepresentativeError = CustomersAddRepresentativeErrors[keyof CustomersAddRepresentativeErrors];
+
+export type CustomersAddRepresentativeResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerPersonResponseDto;
+};
+
+export type CustomersAddRepresentativeResponse = CustomersAddRepresentativeResponses[keyof CustomersAddRepresentativeResponses];
+
+export type CustomersUpdateRepresentativeData = {
+    body: UpdateRepresentativeDto;
+    path: {
+        id: number;
+        personId: number;
+    };
+    query?: never;
+    url: '/customers/{id}/representatives/{personId}';
+};
+
+export type CustomersUpdateRepresentativeErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersUpdateRepresentativeError = CustomersUpdateRepresentativeErrors[keyof CustomersUpdateRepresentativeErrors];
+
+export type CustomersUpdateRepresentativeResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerPersonResponseDto;
+};
+
+export type CustomersUpdateRepresentativeResponse = CustomersUpdateRepresentativeResponses[keyof CustomersUpdateRepresentativeResponses];
+
+export type CustomersBankAccountsData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/bank-accounts';
+};
+
+export type CustomersBankAccountsErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersBankAccountsError = CustomersBankAccountsErrors[keyof CustomersBankAccountsErrors];
+
+export type CustomersBankAccountsResponses = {
+    /**
+     * Данные получены.
+     */
+    200: Array<CustomerBankAccountResponseDto>;
+};
+
+export type CustomersBankAccountsResponse = CustomersBankAccountsResponses[keyof CustomersBankAccountsResponses];
+
+export type CustomersAddBankAccountData = {
+    body: BankAccountInputDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/bank-accounts';
+};
+
+export type CustomersAddBankAccountErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersAddBankAccountError = CustomersAddBankAccountErrors[keyof CustomersAddBankAccountErrors];
+
+export type CustomersAddBankAccountResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerBankAccountResponseDto;
+};
+
+export type CustomersAddBankAccountResponse = CustomersAddBankAccountResponses[keyof CustomersAddBankAccountResponses];
+
+export type CustomersUpdateBankAccountData = {
+    body: UpdateBankAccountDto;
+    path: {
+        accountId: number;
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/bank-accounts/{accountId}';
+};
+
+export type CustomersUpdateBankAccountErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersUpdateBankAccountError = CustomersUpdateBankAccountErrors[keyof CustomersUpdateBankAccountErrors];
+
+export type CustomersUpdateBankAccountResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerBankAccountResponseDto;
+};
+
+export type CustomersUpdateBankAccountResponse = CustomersUpdateBankAccountResponses[keyof CustomersUpdateBankAccountResponses];
+
+export type CustomersQuestionnaireData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/questionnaire';
+};
+
+export type CustomersQuestionnaireErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersQuestionnaireError = CustomersQuestionnaireErrors[keyof CustomersQuestionnaireErrors];
+
+export type CustomersQuestionnaireResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerQuestionnaireResponseDto;
+};
+
+export type CustomersQuestionnaireResponse = CustomersQuestionnaireResponses[keyof CustomersQuestionnaireResponses];
+
+export type CustomersSaveQuestionnaireData = {
+    body: CustomerQuestionnaireDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/questionnaire';
+};
+
+export type CustomersSaveQuestionnaireErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersSaveQuestionnaireError = CustomersSaveQuestionnaireErrors[keyof CustomersSaveQuestionnaireErrors];
+
+export type CustomersSaveQuestionnaireResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerQuestionnaireResponseDto;
+};
+
+export type CustomersSaveQuestionnaireResponse = CustomersSaveQuestionnaireResponses[keyof CustomersSaveQuestionnaireResponses];
+
+export type CustomersNotesData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: {
+        cursor?: string;
+        limit?: unknown;
+    };
+    url: '/customers/{id}/notes';
+};
+
+export type CustomersNotesErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersNotesError = CustomersNotesErrors[keyof CustomersNotesErrors];
+
+export type CustomersNotesResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerNotePageResponseDto;
+};
+
+export type CustomersNotesResponse = CustomersNotesResponses[keyof CustomersNotesResponses];
+
+export type CustomersAddNoteData = {
+    body: CustomerNoteInputDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/notes';
+};
+
+export type CustomersAddNoteErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersAddNoteError = CustomersAddNoteErrors[keyof CustomersAddNoteErrors];
+
+export type CustomersAddNoteResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerNoteResponseDto;
+};
+
+export type CustomersAddNoteResponse = CustomersAddNoteResponses[keyof CustomersAddNoteResponses];
+
+export type CustomersIdentityData = {
+    body?: never;
+    path: {
+        id: number;
+        personId: number;
+    };
+    query?: never;
+    url: '/customers/{id}/persons/{personId}/identity-document';
+};
+
+export type CustomersIdentityErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersIdentityError = CustomersIdentityErrors[keyof CustomersIdentityErrors];
+
+export type CustomersIdentityResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerIdentityDocumentResponseDto;
+};
+
+export type CustomersIdentityResponse = CustomersIdentityResponses[keyof CustomersIdentityResponses];
+
+export type CustomersSaveIdentityData = {
+    body: CustomerIdentityInputDto;
+    path: {
+        id: number;
+        personId: number;
+    };
+    query?: never;
+    url: '/customers/{id}/persons/{personId}/identity-document';
+};
+
+export type CustomersSaveIdentityErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersSaveIdentityError = CustomersSaveIdentityErrors[keyof CustomersSaveIdentityErrors];
+
+export type CustomersSaveIdentityResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerIdentityDocumentResponseDto;
+};
+
+export type CustomersSaveIdentityResponse = CustomersSaveIdentityResponses[keyof CustomersSaveIdentityResponses];
+
+export type CustomersRevealData = {
+    body?: never;
+    path: {
+        id: number;
+        personId: number;
+    };
+    query?: never;
+    url: '/customers/{id}/persons/{personId}/identity-document/reveal';
+};
+
+export type CustomersRevealErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersRevealError = CustomersRevealErrors[keyof CustomersRevealErrors];
+
+export type CustomersRevealResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerIdentityInputDto;
+};
+
+export type CustomersRevealResponse = CustomersRevealResponses[keyof CustomersRevealResponses];
+
+export type CustomersReviewsData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/reviews';
+};
+
+export type CustomersReviewsErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersReviewsError = CustomersReviewsErrors[keyof CustomersReviewsErrors];
+
+export type CustomersReviewsResponses = {
+    /**
+     * Данные получены.
+     */
+    200: Array<CustomerReviewResponseDto>;
+};
+
+export type CustomersReviewsResponse = CustomersReviewsResponses[keyof CustomersReviewsResponses];
+
+export type CustomersReviewData = {
+    body: CustomerReviewInputDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/reviews';
+};
+
+export type CustomersReviewErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersReviewError = CustomersReviewErrors[keyof CustomersReviewErrors];
+
+export type CustomersReviewResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerReviewResponseDto;
+};
+
+export type CustomersReviewResponse = CustomersReviewResponses[keyof CustomersReviewResponses];
+
+export type CustomersWalletsData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/wallets';
+};
+
+export type CustomersWalletsErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersWalletsError = CustomersWalletsErrors[keyof CustomersWalletsErrors];
+
+export type CustomersWalletsResponses = {
+    /**
+     * Данные получены.
+     */
+    200: Array<CustomerWalletResponseDto>;
+};
+
+export type CustomersWalletsResponse = CustomersWalletsResponses[keyof CustomersWalletsResponses];
+
+export type CustomersAddWalletData = {
+    body: CustomerWalletInputDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/wallets';
+};
+
+export type CustomersAddWalletErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersAddWalletError = CustomersAddWalletErrors[keyof CustomersAddWalletErrors];
+
+export type CustomersAddWalletResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerWalletResponseDto;
+};
+
+export type CustomersAddWalletResponse = CustomersAddWalletResponses[keyof CustomersAddWalletResponses];
+
+export type CustomersDeleteWalletData = {
+    body: CustomerVersionDto;
+    path: {
+        id: number;
+        walletId: number;
+    };
+    query?: never;
+    url: '/customers/{id}/wallets/{walletId}';
+};
+
+export type CustomersDeleteWalletErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersDeleteWalletError = CustomersDeleteWalletErrors[keyof CustomersDeleteWalletErrors];
+
+export type CustomersDeleteWalletResponses = {
+    /**
+     * Кошелёк удалён.
+     */
+    204: void;
+};
+
+export type CustomersDeleteWalletResponse = CustomersDeleteWalletResponses[keyof CustomersDeleteWalletResponses];
+
+export type CustomersRevealHistoryData = {
+    body?: never;
+    path: {
+        eventId: string;
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/activity/{eventId}/reveal';
+};
+
+export type CustomersRevealHistoryErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersRevealHistoryError = CustomersRevealHistoryErrors[keyof CustomersRevealHistoryErrors];
+
+export type CustomersRevealHistoryResponses = {
+    /**
+     * Исторические изменения раскрыты.
+     */
+    200: CustomerHistoryRevealDto;
+};
+
+export type CustomersRevealHistoryResponse = CustomersRevealHistoryResponses[keyof CustomersRevealHistoryResponses];
+
+export type CustomersReadinessData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: {
+        representativeId?: unknown;
+    };
+    url: '/customers/{id}/readiness';
+};
+
+export type CustomersReadinessErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersReadinessError = CustomersReadinessErrors[keyof CustomersReadinessErrors];
+
+export type CustomersReadinessResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerReadinessDto;
+};
+
+export type CustomersReadinessResponse = CustomersReadinessResponses[keyof CustomersReadinessResponses];
+
+export type CustomersActivityData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: {
+        cursor?: string;
+        limit?: unknown;
+    };
+    url: '/customers/{id}/activity';
+};
+
+export type CustomersActivityErrors = {
+    /**
+     * Неверные поля или принадлежность вложенной записи.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Требуется право администратора; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Запись не найдена.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Запись уже существует или версия устарела.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomersActivityError = CustomersActivityErrors[keyof CustomersActivityErrors];
+
+export type CustomersActivityResponses = {
+    /**
+     * Данные получены.
+     */
+    200: CustomerActivityPageDto;
+};
+
+export type CustomersActivityResponse = CustomersActivityResponses[keyof CustomersActivityResponses];
+
+export type CustomerOwnershipSummaryData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/ownership';
+};
+
+export type CustomerOwnershipSummaryErrors = {
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент или версия не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerOwnershipSummaryError = CustomerOwnershipSummaryErrors[keyof CustomerOwnershipSummaryErrors];
+
+export type CustomerOwnershipSummaryResponses = {
+    /**
+     * Сводка структуры владения.
+     */
+    200: OwnershipSummaryDto;
+};
+
+export type CustomerOwnershipSummaryResponse = CustomerOwnershipSummaryResponses[keyof CustomerOwnershipSummaryResponses];
+
+export type CustomerOwnershipSaveData = {
+    body: SaveOwnershipDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/ownership';
+};
+
+export type CustomerOwnershipSaveErrors = {
+    /**
+     * Некорректная структура или документы.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент или версия не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Версия уже изменилась.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Структура применима только к юридическому лицу.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerOwnershipSaveError = CustomerOwnershipSaveErrors[keyof CustomerOwnershipSaveErrors];
+
+export type CustomerOwnershipSaveResponses = {
+    /**
+     * Метаданные сохранённой версии.
+     */
+    200: OwnershipRevisionDto;
+};
+
+export type CustomerOwnershipSaveResponse = CustomerOwnershipSaveResponses[keyof CustomerOwnershipSaveResponses];
+
+export type CustomerOwnershipHistoryData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: {
+        before?: number;
+    };
+    url: '/customers/{id}/ownership/history';
+};
+
+export type CustomerOwnershipHistoryErrors = {
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент или версия не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Структура применима только к юридическому лицу.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerOwnershipHistoryError = CustomerOwnershipHistoryErrors[keyof CustomerOwnershipHistoryErrors];
+
+export type CustomerOwnershipHistoryResponses = {
+    /**
+     * Страница истории версий.
+     */
+    200: OwnershipHistoryDto;
+};
+
+export type CustomerOwnershipHistoryResponse = CustomerOwnershipHistoryResponses[keyof CustomerOwnershipHistoryResponses];
+
+export type CustomerOwnershipRevealData = {
+    body?: never;
+    path: {
+        id: number;
+        revision: number;
+    };
+    query?: never;
+    url: '/customers/{id}/ownership/revisions/{revision}/reveal';
+};
+
+export type CustomerOwnershipRevealErrors = {
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент или версия не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Структура применима только к юридическому лицу.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerOwnershipRevealError = CustomerOwnershipRevealErrors[keyof CustomerOwnershipRevealErrors];
+
+export type CustomerOwnershipRevealResponses = {
+    /**
+     * Содержимое выбранной версии и ссылки на документы.
+     */
+    200: OwnershipRevealDto;
+};
+
+export type CustomerOwnershipRevealResponse = CustomerOwnershipRevealResponses[keyof CustomerOwnershipRevealResponses];
+
+export type CustomerOwnershipEvidenceData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: {
+        before?: string;
+    };
+    url: '/customers/{id}/ownership/evidence/reveal';
+};
+
+export type CustomerOwnershipEvidenceErrors = {
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или включена имперсонация.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Клиент или версия не найдены.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Структура применима только к юридическому лицу.
+     */
+    422: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerOwnershipEvidenceError = CustomerOwnershipEvidenceErrors[keyof CustomerOwnershipEvidenceErrors];
+
+export type CustomerOwnershipEvidenceResponses = {
+    /**
+     * Страница метаданных документов о владении.
+     */
+    200: OwnershipEvidencePageDto;
+};
+
+export type CustomerOwnershipEvidenceResponse = CustomerOwnershipEvidenceResponses[keyof CustomerOwnershipEvidenceResponses];
+
+export type CustomerDocumentsListData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/documents';
+};
+
+export type CustomerDocumentsListErrors = {
+    /**
+     * Неверный тип, размер или принадлежность файла.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerDocumentsListError = CustomerDocumentsListErrors[keyof CustomerDocumentsListErrors];
+
+export type CustomerDocumentsListResponses = {
+    /**
+     * Данные получены.
+     */
+    200: Array<DocumentFileResponseDto>;
+};
+
+export type CustomerDocumentsListResponse = CustomerDocumentsListResponses[keyof CustomerDocumentsListResponses];
+
+export type CustomerDocumentsUploadData = {
+    body: {
+        file: Blob | File;
+        kind: 'consent' | 'identity' | 'charter' | 'authority' | 'other' | 'ownership';
+        representativeId?: number;
+    };
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/documents';
+};
+
+export type CustomerDocumentsUploadErrors = {
+    /**
+     * Неверный тип, размер или принадлежность файла.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerDocumentsUploadError = CustomerDocumentsUploadErrors[keyof CustomerDocumentsUploadErrors];
+
+export type CustomerDocumentsUploadResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: DocumentFileResponseDto;
+};
+
+export type CustomerDocumentsUploadResponse = CustomerDocumentsUploadResponses[keyof CustomerDocumentsUploadResponses];
+
+export type CustomerDocumentsFinalizeData = {
+    body?: never;
+    path: {
+        fileId: string;
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/documents/{fileId}/finalize';
+};
+
+export type CustomerDocumentsFinalizeErrors = {
+    /**
+     * Неверный тип, размер или принадлежность файла.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerDocumentsFinalizeError = CustomerDocumentsFinalizeErrors[keyof CustomerDocumentsFinalizeErrors];
+
+export type CustomerDocumentsFinalizeResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: DocumentFileResponseDto;
+};
+
+export type CustomerDocumentsFinalizeResponse = CustomerDocumentsFinalizeResponses[keyof CustomerDocumentsFinalizeResponses];
+
+export type CustomerDocumentsDownloadData = {
+    body?: never;
+    path: {
+        fileId: string;
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/documents/{fileId}/download';
+};
+
+export type CustomerDocumentsDownloadErrors = {
+    /**
+     * Неверный тип, размер или принадлежность файла.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerDocumentsDownloadError = CustomerDocumentsDownloadErrors[keyof CustomerDocumentsDownloadErrors];
+
+export type CustomerDocumentsDownloadResponses = {
+    /**
+     * Данные получены.
+     */
+    200: Blob | File;
+};
+
+export type CustomerDocumentsDownloadResponse = CustomerDocumentsDownloadResponses[keyof CustomerDocumentsDownloadResponses];
+
+export type CustomerDocumentsConsentsData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/consents';
+};
+
+export type CustomerDocumentsConsentsErrors = {
+    /**
+     * Неверный тип, размер или принадлежность файла.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerDocumentsConsentsError = CustomerDocumentsConsentsErrors[keyof CustomerDocumentsConsentsErrors];
+
+export type CustomerDocumentsConsentsResponses = {
+    /**
+     * Данные получены.
+     */
+    200: Array<CustomerConsentResponseDto>;
+};
+
+export type CustomerDocumentsConsentsResponse = CustomerDocumentsConsentsResponses[keyof CustomerDocumentsConsentsResponses];
+
+export type CustomerDocumentsConsentData = {
+    body: GenerateCustomerConsentDto;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/consents';
+};
+
+export type CustomerDocumentsConsentErrors = {
+    /**
+     * Неверный тип, размер или принадлежность файла.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerDocumentsConsentError = CustomerDocumentsConsentErrors[keyof CustomerDocumentsConsentErrors];
+
+export type CustomerDocumentsConsentResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerConsentResponseDto;
+};
+
+export type CustomerDocumentsConsentResponse = CustomerDocumentsConsentResponses[keyof CustomerDocumentsConsentResponses];
+
+export type CustomerDocumentsPreviewData = {
+    body?: never;
+    path: {
+        consentId: string;
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/consents/{consentId}/preview';
+};
+
+export type CustomerDocumentsPreviewErrors = {
+    /**
+     * Неверный тип, размер или принадлежность файла.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerDocumentsPreviewError = CustomerDocumentsPreviewErrors[keyof CustomerDocumentsPreviewErrors];
+
+export type CustomerDocumentsPreviewResponses = {
+    /**
+     * Данные получены.
+     */
+    200: string;
+};
+
+export type CustomerDocumentsPreviewResponse = CustomerDocumentsPreviewResponses[keyof CustomerDocumentsPreviewResponses];
+
+export type CustomerDocumentsAttachData = {
+    body: AttachSignedConsentDto;
+    path: {
+        consentId: string;
+        id: number;
+    };
+    query?: never;
+    url: '/customers/{id}/consents/{consentId}/signed-file';
+};
+
+export type CustomerDocumentsAttachErrors = {
+    /**
+     * Неверный тип, размер или принадлежность файла.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Требуется вход с MFA.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав; имперсонация запрещена.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type CustomerDocumentsAttachError = CustomerDocumentsAttachErrors[keyof CustomerDocumentsAttachErrors];
+
+export type CustomerDocumentsAttachResponses = {
+    /**
+     * Действие выполнено.
+     */
+    201: CustomerConsentResponseDto;
+};
+
+export type CustomerDocumentsAttachResponse = CustomerDocumentsAttachResponses[keyof CustomerDocumentsAttachResponses];
+
 export type AppGetHelloData = {
     body?: never;
     path?: never;
     query?: never;
     url: '/';
 };
+
+export type AppGetHelloErrors = {
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type AppGetHelloError = AppGetHelloErrors[keyof AppGetHelloErrors];
 
 export type AppGetHelloResponses = {
     /**
@@ -174,6 +4430,19 @@ export type HealthGetReadinessData = {
     query?: never;
     url: '/health/ready';
 };
+
+export type HealthGetReadinessErrors = {
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type HealthGetReadinessError = HealthGetReadinessErrors[keyof HealthGetReadinessErrors];
 
 export type HealthGetReadinessResponses = {
     /**
@@ -197,24 +4466,30 @@ export type AuthenticationSignInErrors = {
     /**
      * Тело запроса содержит недопустимые данные.
      */
-    400: unknown;
+    400: ApplicationErrorResponseDto;
     /**
      * Учётные данные или обязательный второй фактор недействительны.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
     /**
      * Сначала необходимо заменить действующий временный пароль.
      */
-    409: unknown;
+    409: ApplicationErrorResponseDto;
     /**
      * Превышен лимит попыток входа.
      */
-    429: unknown;
+    429: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
     /**
      * Хранилище данных аутентификации недоступно.
      */
-    503: unknown;
+    503: ApplicationErrorResponseDto;
 };
+
+export type AuthenticationSignInError = AuthenticationSignInErrors[keyof AuthenticationSignInErrors];
 
 export type AuthenticationSignInResponses = {
     /**
@@ -236,16 +4511,22 @@ export type AuthenticationRefreshErrors = {
     /**
      * Файл cookie с refresh-токеном отсутствует, недействителен, истёк или отозван.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
     /**
      * Превышен лимит обновлений токена.
      */
-    429: unknown;
+    429: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
     /**
      * Хранилище данных аутентификации недоступно.
      */
-    503: unknown;
+    503: ApplicationErrorResponseDto;
 };
+
+export type AuthenticationRefreshError = AuthenticationRefreshErrors[keyof AuthenticationRefreshErrors];
 
 export type AuthenticationRefreshResponses = {
     /**
@@ -262,6 +4543,19 @@ export type AuthenticationSignOutData = {
     query?: never;
     url: '/auth/sign-out';
 };
+
+export type AuthenticationSignOutErrors = {
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type AuthenticationSignOutError = AuthenticationSignOutErrors[keyof AuthenticationSignOutErrors];
 
 export type AuthenticationSignOutResponses = {
     /**
@@ -283,8 +4577,18 @@ export type AuthenticationSignOutAllErrors = {
     /**
      * Файл cookie с access-токеном недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type AuthenticationSignOutAllError = AuthenticationSignOutAllErrors[keyof AuthenticationSignOutAllErrors];
 
 export type AuthenticationSignOutAllResponses = {
     /**
@@ -306,8 +4610,18 @@ export type AuthenticationCurrentErrors = {
     /**
      * Файл cookie с access-токеном недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type AuthenticationCurrentError = AuthenticationCurrentErrors[keyof AuthenticationCurrentErrors];
 
 export type AuthenticationCurrentResponses = {
     /**
@@ -329,20 +4643,30 @@ export type PasswordCompleteErrors = {
     /**
      * Тело запроса содержит недопустимые данные.
      */
-    400: unknown;
+    400: ApplicationErrorResponseDto;
     /**
      * Временный пароль недействителен или истёк.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
     /**
      * Новый пароль совпадает с текущим.
      */
-    409: unknown;
+    409: ApplicationErrorResponseDto;
     /**
      * Превышен лимит попыток.
      */
-    429: unknown;
+    429: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type PasswordCompleteError = PasswordCompleteErrors[keyof PasswordCompleteErrors];
 
 export type PasswordCompleteResponses = {
     /**
@@ -364,16 +4688,26 @@ export type PasswordChangeErrors = {
     /**
      * Тело запроса содержит недопустимые данные.
      */
-    400: unknown;
+    400: ApplicationErrorResponseDto;
     /**
      * Файл cookie с access-токеном или текущий пароль недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
     /**
      * Новый пароль совпадает с текущим.
      */
-    409: unknown;
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type PasswordChangeError = PasswordChangeErrors[keyof PasswordChangeErrors];
 
 export type PasswordChangeResponses = {
     /**
@@ -395,8 +4729,18 @@ export type MfaEnrollErrors = {
     /**
      * Файл cookie с access-токеном недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type MfaEnrollError = MfaEnrollErrors[keyof MfaEnrollErrors];
 
 export type MfaEnrollResponses = {
     /**
@@ -418,12 +4762,22 @@ export type MfaConfirmErrors = {
     /**
      * Тело запроса содержит недопустимые данные.
      */
-    400: unknown;
+    400: ApplicationErrorResponseDto;
     /**
      * Файл cookie с access-токеном или код TOTP недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type MfaConfirmError = MfaConfirmErrors[keyof MfaConfirmErrors];
 
 export type MfaConfirmResponses = {
     /**
@@ -445,8 +4799,18 @@ export type SessionsListErrors = {
     /**
      * Файл cookie с access-токеном недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type SessionsListError = SessionsListErrors[keyof SessionsListErrors];
 
 export type SessionsListResponses = {
     /**
@@ -476,12 +4840,22 @@ export type SessionsActivityErrors = {
     /**
      * Файл cookie с access-токеном недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
     /**
      * Сессия с таким идентификатором не принадлежит текущему пользователю или не существует.
      */
-    404: unknown;
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type SessionsActivityError = SessionsActivityErrors[keyof SessionsActivityErrors];
 
 export type SessionsActivityResponses = {
     /**
@@ -505,12 +4879,22 @@ export type SessionsRevokeErrors = {
     /**
      * Файл cookie с access-токеном недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
     /**
      * Активная сессия с таким идентификатором не принадлежит текущему пользователю или не существует.
      */
-    404: unknown;
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type SessionsRevokeError = SessionsRevokeErrors[keyof SessionsRevokeErrors];
 
 export type SessionsRevokeResponses = {
     /**
@@ -521,6 +4905,52 @@ export type SessionsRevokeResponses = {
 
 export type SessionsRevokeResponse = SessionsRevokeResponses[keyof SessionsRevokeResponses];
 
+export type UsersListData = {
+    body?: never;
+    path?: never;
+    query?: {
+        direction?: 'asc' | 'desc';
+        mfaState?: 'enrolled' | 'enrollment_required';
+        page?: unknown;
+        pageSize?: unknown;
+        q?: string;
+        role?: 'administrator' | 'user';
+        sort?: 'name' | 'role' | 'status' | 'mfa' | 'lastSignIn' | 'userId';
+        status?: 'active' | 'blocked';
+    };
+    url: '/users';
+};
+
+export type UsersListErrors = {
+    /**
+     * Access cookie недействителен.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersListError = UsersListErrors[keyof UsersListErrors];
+
+export type UsersListResponses = {
+    /**
+     * Страница пользователей получена.
+     */
+    200: UserPageResponseDto;
+};
+
+export type UsersListResponse = UsersListResponses[keyof UsersListResponses];
+
 export type UsersCreateData = {
     body: CreateUserDto;
     path?: never;
@@ -530,34 +4960,342 @@ export type UsersCreateData = {
 
 export type UsersCreateErrors = {
     /**
-     * Тело запроса содержит недопустимые данные.
+     * Недопустимые данные.
      */
-    400: unknown;
+    400: ApplicationErrorResponseDto;
     /**
-     * Файл cookie с access-токеном недействителен.
+     * Access cookie недействителен.
      */
-    401: unknown;
+    401: ApplicationErrorResponseDto;
     /**
-     * Текущий пользователь не является администратором.
+     * Недостаточно прав.
      */
-    403: unknown;
+    403: ApplicationErrorResponseDto;
     /**
-     * Пользователь с таким адресом email уже существует.
+     * Email уже зарезервирован.
      */
-    409: unknown;
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type UsersCreateError = UsersCreateErrors[keyof UsersCreateErrors];
 
 export type UsersCreateResponses = {
     /**
-     * Пользователь создан; временный пароль возвращён администратору один раз.
+     * Пользователь создан, временный пароль возвращён один раз.
      */
     201: UserProvisioningResponseDto;
 };
 
 export type UsersCreateResponse = UsersCreateResponses[keyof UsersCreateResponses];
 
-export type UsersResetPasswordData = {
+export type UsersGetData = {
     body?: never;
+    path: {
+        userId: number;
+    };
+    query?: never;
+    url: '/users/{userId}';
+};
+
+export type UsersGetErrors = {
+    /**
+     * Access cookie недействителен.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Пользователь не существует.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersGetError = UsersGetErrors[keyof UsersGetErrors];
+
+export type UsersGetResponses = {
+    /**
+     * Профиль пользователя получен.
+     */
+    200: UserAdministrationResponseDto;
+};
+
+export type UsersGetResponse = UsersGetResponses[keyof UsersGetResponses];
+
+export type UsersUpdateData = {
+    body: UpdateUserDto;
+    path: {
+        userId: number;
+    };
+    query?: never;
+    url: '/users/{userId}';
+};
+
+export type UsersUpdateErrors = {
+    /**
+     * Недопустимые данные.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Пользователь не существует.
+     */
+    404: ApplicationErrorResponseDto;
+    /**
+     * Email занят или профиль устарел.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersUpdateError = UsersUpdateErrors[keyof UsersUpdateErrors];
+
+export type UsersUpdateResponses = {
+    /**
+     * Профиль пользователя изменён.
+     */
+    200: UserAdministrationResponseDto;
+};
+
+export type UsersUpdateResponse = UsersUpdateResponses[keyof UsersUpdateResponses];
+
+export type UsersActivityData = {
+    body?: never;
+    path: {
+        userId: number;
+    };
+    query?: {
+        /**
+         * Непрозрачный курсор, возвращённый на предыдущей странице.
+         */
+        cursor?: string;
+        limit?: unknown;
+    };
+    url: '/users/{userId}/activity';
+};
+
+export type UsersActivityErrors = {
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersActivityError = UsersActivityErrors[keyof UsersActivityErrors];
+
+export type UsersActivityResponses = {
+    /**
+     * Страница активности пользователя получена.
+     */
+    200: UserActivityPageResponseDto;
+};
+
+export type UsersActivityResponse = UsersActivityResponses[keyof UsersActivityResponses];
+
+export type UsersListSessionsData = {
+    body?: never;
+    path: {
+        userId: number;
+    };
+    query?: {
+        page?: unknown;
+        pageSize?: unknown;
+        state?: 'all' | 'active' | 'ended';
+    };
+    url: '/users/{userId}/sessions';
+};
+
+export type UsersListSessionsErrors = {
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersListSessionsError = UsersListSessionsErrors[keyof UsersListSessionsErrors];
+
+export type UsersListSessionsResponses = {
+    /**
+     * Страница сеансов пользователя получена.
+     */
+    200: UserSessionPageResponseDto;
+};
+
+export type UsersListSessionsResponse = UsersListSessionsResponses[keyof UsersListSessionsResponses];
+
+export type UsersSessionActivityData = {
+    body?: never;
+    path: {
+        sessionUuid: string;
+        userId: number;
+    };
+    query?: {
+        /**
+         * Непрозрачный курсор, возвращённый на предыдущей странице.
+         */
+        cursor?: string;
+        limit?: unknown;
+    };
+    url: '/users/{userId}/sessions/{sessionUuid}/activity';
+};
+
+export type UsersSessionActivityErrors = {
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersSessionActivityError = UsersSessionActivityErrors[keyof UsersSessionActivityErrors];
+
+export type UsersSessionActivityResponses = {
+    /**
+     * Страница активности сеанса получена.
+     */
+    200: SessionActivityPageResponseDto;
+};
+
+export type UsersSessionActivityResponse = UsersSessionActivityResponses[keyof UsersSessionActivityResponses];
+
+export type UsersRevokeSessionData = {
+    body?: never;
+    path: {
+        sessionUuid: string;
+        userId: number;
+    };
+    query?: never;
+    url: '/users/{userId}/sessions/{sessionUuid}';
+};
+
+export type UsersRevokeSessionErrors = {
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersRevokeSessionError = UsersRevokeSessionErrors[keyof UsersRevokeSessionErrors];
+
+export type UsersRevokeSessionResponses = {
+    /**
+     * Сеанс завершён.
+     */
+    204: void;
+};
+
+export type UsersRevokeSessionResponse = UsersRevokeSessionResponses[keyof UsersRevokeSessionResponses];
+
+export type UsersBlockData = {
+    body: UserActionReasonDto;
+    path: {
+        userId: number;
+    };
+    query?: never;
+    url: '/users/{userId}/block';
+};
+
+export type UsersBlockErrors = {
+    /**
+     * Переход состояния запрещён.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersBlockError = UsersBlockErrors[keyof UsersBlockErrors];
+
+export type UsersBlockResponses = {
+    /**
+     * Пользователь заблокирован.
+     */
+    200: UserAdministrationResponseDto;
+};
+
+export type UsersBlockResponse = UsersBlockResponses[keyof UsersBlockResponses];
+
+export type UsersUnblockData = {
+    body: UserActionReasonDto;
+    path: {
+        userId: number;
+    };
+    query?: never;
+    url: '/users/{userId}/unblock';
+};
+
+export type UsersUnblockErrors = {
+    /**
+     * Переход состояния запрещён.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type UsersUnblockError = UsersUnblockErrors[keyof UsersUnblockErrors];
+
+export type UsersUnblockResponses = {
+    /**
+     * Пользователь разблокирован.
+     */
+    200: UserAdministrationResponseDto;
+};
+
+export type UsersUnblockResponse = UsersUnblockResponses[keyof UsersUnblockResponses];
+
+export type UsersResetPasswordData = {
+    body: OptionalUserActionReasonDto;
     path: {
         userId: number;
     };
@@ -567,22 +5305,24 @@ export type UsersResetPasswordData = {
 
 export type UsersResetPasswordErrors = {
     /**
-     * Файл cookie с access-токеном недействителен.
-     */
-    401: unknown;
-    /**
-     * Текущий пользователь не является администратором.
-     */
-    403: unknown;
-    /**
      * Пользователь не существует.
      */
-    404: unknown;
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type UsersResetPasswordError = UsersResetPasswordErrors[keyof UsersResetPasswordErrors];
 
 export type UsersResetPasswordResponses = {
     /**
-     * Новый временный пароль создан и возвращён администратору один раз.
+     * Новый временный пароль возвращён один раз.
      */
     201: PasswordResetResponseDto;
 };
@@ -590,7 +5330,7 @@ export type UsersResetPasswordResponses = {
 export type UsersResetPasswordResponse = UsersResetPasswordResponses[keyof UsersResetPasswordResponses];
 
 export type UsersResetMfaData = {
-    body?: never;
+    body: UserActionReasonDto;
     path: {
         userId: number;
     };
@@ -600,18 +5340,20 @@ export type UsersResetMfaData = {
 
 export type UsersResetMfaErrors = {
     /**
-     * Файл cookie с access-токеном недействителен.
-     */
-    401: unknown;
-    /**
-     * Текущий пользователь не является администратором.
-     */
-    403: unknown;
-    /**
      * Пользователь не существует.
      */
-    404: unknown;
+    404: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
 };
+
+export type UsersResetMfaError = UsersResetMfaErrors[keyof UsersResetMfaErrors];
 
 export type UsersResetMfaResponses = {
     /**
@@ -621,3 +5363,81 @@ export type UsersResetMfaResponses = {
 };
 
 export type UsersResetMfaResponse = UsersResetMfaResponses[keyof UsersResetMfaResponses];
+
+export type ImpersonationEndData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/impersonation';
+};
+
+export type ImpersonationEndErrors = {
+    /**
+     * Исходная сессия больше не действует.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type ImpersonationEndError = ImpersonationEndErrors[keyof ImpersonationEndErrors];
+
+export type ImpersonationEndResponses = {
+    /**
+     * Режим завершён; следующий /auth/me вернёт собственный аккаунт.
+     */
+    204: void;
+};
+
+export type ImpersonationEndResponse = ImpersonationEndResponses[keyof ImpersonationEndResponses];
+
+export type ImpersonationStartData = {
+    body: StartImpersonationDto;
+    path?: never;
+    query?: never;
+    url: '/auth/impersonation';
+};
+
+export type ImpersonationStartErrors = {
+    /**
+     * Недопустимый ID или дополнительные поля.
+     */
+    400: ApplicationErrorResponseDto;
+    /**
+     * Действующий вход отсутствует.
+     */
+    401: ApplicationErrorResponseDto;
+    /**
+     * Недостаточно прав или целевая учётная запись недоступна.
+     */
+    403: ApplicationErrorResponseDto;
+    /**
+     * Сначала завершите текущий режим.
+     */
+    409: ApplicationErrorResponseDto;
+    /**
+     * Внутренняя ошибка сервера; подробности не раскрываются.
+     */
+    500: ApplicationErrorResponseDto;
+    /**
+     * Сервис временно недоступен.
+     */
+    503: ApplicationErrorResponseDto;
+};
+
+export type ImpersonationStartError = ImpersonationStartErrors[keyof ImpersonationStartErrors];
+
+export type ImpersonationStartResponses = {
+    /**
+     * Возвращён эффективный пользователь и реальная identity администратора.
+     */
+    200: AuthenticationResponseDto;
+};
+
+export type ImpersonationStartResponse = ImpersonationStartResponses[keyof ImpersonationStartResponses];

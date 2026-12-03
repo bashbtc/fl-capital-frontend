@@ -6,5 +6,6 @@ dist
 dist-ssr
 coverage
 test-results
+.e2e-live
 playwright-report
 *.log

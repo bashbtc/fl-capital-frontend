@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { restoreSession, signOut } from './auth-api';
 import type { AuthUser } from './auth-api';
+import { setImpersonationContext } from '@/shared/api/client';
 
 type AuthState =
   | { status: 'loading'; user: null }
@@ -48,6 +49,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const channel = useRef<BroadcastChannel | null>(null);
   const authEpoch = useRef(0);
+  const impersonationId = state.user?.impersonation?.sessionUuid;
+  const impersonationEnded = state.user?.impersonation?.ended;
+  const currentUserId = state.user?.userId;
+  const currentAccess = state.user
+    ? JSON.stringify([state.user.role.code, state.user.capabilities ?? []])
+    : '';
+
+  useEffect(() => {
+    if (!currentUserId) return;
+    let active = true;
+    const check = () => {
+      const epoch = authEpoch.current;
+      void restoreSession()
+        .then((user) => {
+          if (!active || epoch !== authEpoch.current) return;
+          if (!user) {
+            queryClient.clear();
+            setImpersonationContext(undefined);
+            setState({ status: 'unauthenticated', user: null });
+            return;
+          }
+          if (
+            currentUserId !== user.userId ||
+            impersonationId !== user.impersonation?.sessionUuid ||
+            impersonationEnded !== user.impersonation?.ended ||
+            currentAccess !==
+              JSON.stringify([user.role.code, user.capabilities ?? []])
+          ) {
+            queryClient.clear();
+            setImpersonationContext(user.impersonation?.sessionUuid);
+            setState(stateForUser(user));
+          }
+        })
+        .catch(() => undefined);
+    };
+    const timer = setInterval(check, 10_000);
+    window.addEventListener('focus', check);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('focus', check);
+    };
+  }, [
+    impersonationId,
+    impersonationEnded,
+    currentUserId,
+    currentAccess,
+    queryClient,
+  ]);
 
   async function retry() {
     const epoch = ++authEpoch.current;
@@ -59,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const user = await restoreSession();
       if (epoch !== authEpoch.current) return;
+      setImpersonationContext(user?.impersonation?.sessionUuid);
       setState(
         user ? stateForUser(user) : { status: 'unauthenticated', user: null },
       );
@@ -77,12 +128,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const epoch = authEpoch.current;
     restoreSession().then(
       (user) => {
-        if (active && epoch === authEpoch.current)
+        if (active && epoch === authEpoch.current) {
+          setImpersonationContext(user?.impersonation?.sessionUuid);
           setState(
             user
               ? stateForUser(user)
               : { status: 'unauthenticated', user: null },
           );
+        }
       },
       () => {
         if (active && epoch === authEpoch.current)
@@ -98,12 +151,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           queryClient.clear();
           setNotice(null);
           setState({ status: 'unauthenticated', user: null });
+          setImpersonationContext(undefined);
         } else if (event.data === 'signed-in') {
+          queryClient.clear();
           const nextEpoch = ++authEpoch.current;
           void restoreSession()
             .then((user) => {
-              if (user && nextEpoch === authEpoch.current)
+              if (user && nextEpoch === authEpoch.current) {
+                setImpersonationContext(user.impersonation?.sessionUuid);
                 setState(stateForUser(user));
+              }
             })
             .catch(() => undefined);
         }
@@ -120,13 +177,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   function acceptUser(user: AuthUser) {
+    setImpersonationContext(user.impersonation?.sessionUuid);
     authEpoch.current += 1;
+    queryClient.clear();
     setNotice(null);
     setState(stateForUser(user));
     channel.current?.postMessage('signed-in');
   }
 
   function forgetSession(nextNotice?: AuthNotice) {
+    setImpersonationContext(undefined);
     authEpoch.current += 1;
     queryClient.clear();
     setNotice(nextNotice ?? null);

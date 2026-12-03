@@ -1,4 +1,8 @@
-import { apiRequest, ApiError } from '@/shared/api/client';
+import {
+  apiRequest,
+  ApiError,
+  getImpersonationContext,
+} from '@/shared/api/client';
 import type {
   AuthenticationResponseDto,
   CompletePasswordDtoWritable,
@@ -25,6 +29,21 @@ export const completePassword = (body: CompletePasswordDtoWritable) =>
 
 export const signOut = () =>
   apiRequest<void>('/auth/sign-out', { method: 'POST' });
+
+export const startImpersonation = (targetUserId: number) =>
+  protectedRequest(() =>
+    apiRequest<AuthenticationResponseDto>('/auth/impersonation', {
+      method: 'POST',
+      body: { targetUserId },
+    }),
+  ).then((result) => result.user);
+
+export async function endImpersonation(): Promise<AuthUser> {
+  await protectedRequest(() =>
+    apiRequest<void>('/auth/impersonation', { method: 'DELETE' }),
+  );
+  return getCurrentUser();
+}
 
 export const beginMfaEnrollment = () =>
   apiRequest<MfaEnrollmentResponseDto>('/auth/mfa/enroll', { method: 'POST' });
@@ -79,6 +98,7 @@ export async function restoreSession(): Promise<AuthUser | null> {
 export async function protectedRequest<T>(
   request: () => Promise<T>,
 ): Promise<T> {
+  const originalContext = getImpersonationContext();
   try {
     return await request();
   } catch (error) {
@@ -89,6 +109,8 @@ export async function protectedRequest<T>(
       if (!(probeError instanceof ApiError) || probeError.status !== 401)
         throw probeError;
       await refreshSession();
+      if (originalContext !== getImpersonationContext())
+        throw new ApiError(409, 'impersonation_context_changed');
       return request();
     }
     throw error;
