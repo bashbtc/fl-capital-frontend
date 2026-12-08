@@ -101,17 +101,18 @@ test('real customer lifecycle persists identity, reviews, wallets, notes, stored
   await expect(
     page.getByRole('heading', { name: 'Клиенты', exact: true }),
   ).toBeVisible();
-  await chooseSelect(
-    page,
-    page.getByRole('combobox', { name: 'Тип клиента' }),
-    'Организация',
-  );
+  const typeFilter = page.getByRole('combobox', { name: 'Тип клиента' });
+  await chooseSelect(page, typeFilter, 'Организация');
   await expect(page).toHaveURL(/type=company/);
-  await chooseSelect(
-    page,
-    page.getByRole('combobox', { name: 'Тип клиента' }),
-    'Все типы',
-  );
+  await expect(typeFilter).toHaveText('Организация');
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await typeFilter.press('Space');
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(
+    page.getByRole('option', { name: 'Все типы', exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page).not.toHaveURL(/type=company/);
   await page.getByRole('link', { name: 'Создать клиента' }).click();
   await expect(page).toHaveURL(/\/clients\/new$/);
@@ -282,11 +283,17 @@ test('real customer lifecycle persists identity, reviews, wallets, notes, stored
     ['Кем выдан', 'Проверочный орган'],
   ])
     await identity.getByLabel(label, { exact: false }).fill(value);
-  await chooseSelect(
-    page,
-    identity.getByRole('combobox', { name: 'Гражданство', exact: true }),
-    'Казахстан',
+  const citizenship = identity.getByRole('combobox', {
+    name: 'Гражданство',
+    exact: true,
+  });
+  await citizenship.click();
+  await expect(page.getByRole('option').first()).toHaveText('Россия');
+  await expect(page.getByRole('option').first()).toHaveAttribute(
+    'aria-selected',
+    'false',
   );
+  await page.getByRole('option', { name: 'Казахстан', exact: true }).click();
   await chooseSelect(
     page,
     identity.getByRole('combobox', { name: 'Страна выдачи', exact: true }),
@@ -315,6 +322,7 @@ test('real customer lifecycle persists identity, reviews, wallets, notes, stored
   const reviews = page.getByRole('region', {
     name: 'Итоговый KYC и ручные решения',
   });
+  const expiry = `15.12.${new Date().getUTCFullYear() + 1}`;
   for (const kind of ['identity_document', 'kyc']) {
     await chooseSelect(
       page,
@@ -329,6 +337,8 @@ test('real customer lifecycle persists identity, reviews, wallets, notes, stored
     await reviews
       .getByLabel('Основание и подтверждение проверки')
       .fill(`Оригинал проверен администратором: ${kind}`);
+    if (kind === 'kyc')
+      await reviews.getByLabel('Решение действует до').fill(expiry);
     const response = page.waitForResponse(
       (item) =>
         item.url() === `${api}/customers/${id}/reviews` &&
@@ -347,6 +357,21 @@ test('real customer lifecycle persists identity, reviews, wallets, notes, stored
       reviews.getByLabel('Основание и подтверждение проверки'),
     ).toHaveValue('');
   }
+  await page.reload();
+  const expiryText = `Решение действует до ${expiry}`;
+  await expect(
+    reviews.getByText(expiryText, { exact: true }).filter({ visible: true }),
+  ).toHaveCount(1);
+  const reviewHistory = reviews.locator('details');
+  await reviewHistory
+    .getByText('История ручных решений (2)', { exact: true })
+    .click();
+  await expect(
+    reviewHistory.getByText(expiryText, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    reviewHistory.getByText('Срок действия решения не указан.'),
+  ).toBeVisible();
   const wallets = page.getByRole('region', { name: 'Кошельки клиента' });
   await chooseSelect(
     page,
@@ -443,6 +468,9 @@ test('real customer lifecycle persists identity, reviews, wallets, notes, stored
   await expect(
     preview.getByText('6. Заверения:', { exact: false }),
   ).toBeVisible();
+  await expect(
+    preview.getByText('ИНН клиента: 123456789012', { exact: true }),
+  ).toBeVisible();
   await expect(preview.locator('body')).not.toContainText('ВРЕМЕННЫЙ');
   await consents.scrollIntoViewIfNeeded();
   await screenshot(page, '04-consent-contract-preview.png');
@@ -535,10 +563,16 @@ test('real customer lifecycle persists identity, reviews, wallets, notes, stored
       { headers: { Origin: 'http://localhost:5174' } },
     )
   ).text();
-  await page.request.patch(`${api}/customers/${id}`, {
+  expect(before).toContain('<strong>ИНН клиента:</strong> 123456789012');
+  const updated = await page.request.patch(`${api}/customers/${id}`, {
     headers: { Origin: 'http://localhost:5174' },
-    data: { version: body.version, middleName: 'Петрович' },
+    data: {
+      version: body.version,
+      middleName: 'Петрович',
+      inn: '123456789013',
+    },
   });
+  expect(updated.ok()).toBe(true);
   const after = await (
     await page.request.post(
       `${api}/customers/${id}/consents/${consent.customerConsentId}/preview`,

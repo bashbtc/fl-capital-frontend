@@ -19,6 +19,10 @@ import type {
 } from '@/shared/api/generated';
 import { customersApi, type Customer } from './customer-api';
 import {
+  composeInvestorPrintPackage,
+  investorPackageTitle,
+} from './investor-print-package';
+import {
   investorApi,
   investorSummaryOptions,
   investorFormLabels,
@@ -34,6 +38,12 @@ import {
   Pill,
   customerInputClass,
 } from './CustomerUi';
+
+const printableForms = (
+  Object.entries(investorFormLabels) as Array<
+    [GenerateInvestorDocumentDto['kind'], string]
+  >
+).filter(([kind]) => kind !== 'annual_notice');
 
 function Employee({ value }: { value: InvestorAuthorDto | null }) {
   return value ? (
@@ -154,9 +164,11 @@ function InvestorAttempt({
   const [preview, setPreview] = useState<{
       html: string;
       title: string;
+      generation: number;
     } | null>(null),
     frame = useRef<HTMLIFrameElement>(null),
-    epoch = useRef(0);
+    epoch = useRef(0),
+    autoPrint = useRef<number | null>(null);
   const personId = customer.persons.find(
     (p) => p.personRole === 'individual',
   )?.customerPersonId;
@@ -192,29 +204,60 @@ function InvestorAttempt({
     }, 300000);
     return () => clearTimeout(timer);
   }, [preview]);
+  const canGenerate = canWrite && attempt.state !== 'cancelled';
+  const savedByKind = new Map(attempt.documents.map((doc) => [doc.kind, doc]));
+  const loadForm = async (
+    kind: GenerateInvestorDocumentDto['kind'],
+    id?: string,
+  ) => {
+    const doc = id
+      ? { documentId: id }
+      : await investorApi.generate(customer.customerId, attempt.attemptId, {
+          kind,
+        });
+    return investorApi.preview(customer.customerId, doc.documentId);
+  };
   const action = useMutation({
     mutationFn: async (input: {
-      type: 'preview' | 'unlink' | 'attach' | 'cancel' | 'download';
+      type:
+        | 'preview'
+        | 'print_package'
+        | 'unlink'
+        | 'attach'
+        | 'cancel'
+        | 'download';
       kind?: GenerateInvestorDocumentDto['kind'];
       id?: string;
       name?: string;
     }) => {
       if (input.type === 'preview') {
         const generation = ++epoch.current;
-        const doc = input.id
-          ? { documentId: input.id }
-          : await investorApi.generate(customer.customerId, attempt.attemptId, {
-              kind: input.kind!,
-            });
-        const result = await investorApi.preview(
-          customer.customerId,
-          doc.documentId,
-        );
+        const result = await loadForm(input.kind!, input.id);
         if (generation === epoch.current && !document.hidden)
           setPreview({
             html: result.html,
             title: investorFormLabels[input.kind!],
+            generation,
           });
+      } else if (input.type === 'print_package') {
+        const generation = ++epoch.current;
+        setPreview(null);
+        const forms: string[] = [];
+        for (const [kind] of printableForms) {
+          if (generation !== epoch.current || document.hidden) return;
+          const result = await loadForm(
+            kind,
+            savedByKind.get(kind)?.documentId,
+          );
+          forms.push(result.html);
+        }
+        if (generation !== epoch.current || document.hidden) return;
+        autoPrint.current = generation;
+        setPreview({
+          html: composeInvestorPrintPackage(forms),
+          title: investorPackageTitle,
+          generation,
+        });
       } else if (input.type === 'unlink')
         await investorApi.unlink(
           customer.customerId,
@@ -288,49 +331,55 @@ function InvestorAttempt({
         </p>
       )}
       <section className="space-y-3">
-        <h4 className="font-medium">Печатные документы</h4>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h4 className="font-medium">Печатные документы</h4>
+          <Button
+            variant="outline"
+            disabled={
+              action.isPending ||
+              (!canGenerate &&
+                printableForms.some(([kind]) => !savedByKind.has(kind)))
+            }
+            onClick={() => action.mutate({ type: 'print_package' })}
+          >
+            {action.isPending && action.variables?.type === 'print_package'
+              ? 'Готовим пакет…'
+              : 'Печать всего пакета'}
+          </Button>
+        </div>
         <div className="divide-y divide-border rounded-xl border border-border">
-          {(
-            Object.entries(investorFormLabels) as Array<
-              [GenerateInvestorDocumentDto['kind'], string]
-            >
-          )
-            .filter(([kind]) => kind !== 'annual_notice')
-            .map(([kind, label]) => {
-              const saved = attempt.documents.find((doc) => doc.kind === kind);
-              return (
-                <div
-                  key={kind}
-                  className="flex flex-wrap items-center justify-between gap-3 p-3"
-                >
-                  <div className="min-w-0 flex-1 basis-48">
-                    <p className="text-sm font-medium break-words">{label}</p>
-                    {saved && (
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        Сформирован {formatDateTime(saved.createdAt)} МСК
-                      </p>
-                    )}
-                  </div>
-                  <Button
-                    variant="outline"
-                    disabled={
-                      action.isPending ||
-                      (!saved && (!canWrite || attempt.state === 'cancelled'))
-                    }
-                    onClick={() =>
-                      action.mutate({
-                        type: 'preview',
-                        id: saved?.documentId,
-                        kind,
-                      })
-                    }
-                    aria-label={`${saved ? 'Открыть' : 'Сформировать'}: ${label}`}
-                  >
-                    {saved ? 'Открыть' : 'Сформировать'}
-                  </Button>
+          {printableForms.map(([kind, label]) => {
+            const saved = savedByKind.get(kind);
+            return (
+              <div
+                key={kind}
+                className="flex flex-wrap items-center justify-between gap-3 p-3"
+              >
+                <div className="min-w-0 flex-1 basis-48">
+                  <p className="text-sm font-medium break-words">{label}</p>
+                  {saved && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Сформирован {formatDateTime(saved.createdAt)} МСК
+                    </p>
+                  )}
                 </div>
-              );
-            })}
+                <Button
+                  variant="outline"
+                  disabled={action.isPending || (!saved && !canGenerate)}
+                  onClick={() =>
+                    action.mutate({
+                      type: 'preview',
+                      id: saved?.documentId,
+                      kind,
+                    })
+                  }
+                  aria-label={`${saved ? 'Открыть' : 'Сформировать'}: ${label}`}
+                >
+                  {saved ? 'Открыть' : 'Сформировать'}
+                </Button>
+              </div>
+            );
+          })}
         </div>
       </section>
       <CustomerError error={action.error} />
@@ -343,7 +392,9 @@ function InvestorAttempt({
             <strong>{preview.title}</strong>
             <div className="flex gap-2">
               <Button onClick={() => frame.current?.contentWindow?.print()}>
-                Печать документа
+                {preview.title === investorPackageTitle
+                  ? 'Печать пакета ещё раз'
+                  : 'Печать документа'}
               </Button>
               <Button variant="outline" onClick={close}>
                 Закрыть предпросмотр
@@ -351,10 +402,23 @@ function InvestorAttempt({
             </div>
           </div>
           <iframe
+            key={preview.generation}
             ref={frame}
             title={`Печатная форма: ${preview.title}`}
             srcDoc={preview.html}
             sandbox="allow-same-origin allow-modals"
+            onLoad={(event) => {
+              const target = event.currentTarget;
+              if (
+                autoPrint.current === preview.generation &&
+                epoch.current === preview.generation &&
+                !document.hidden &&
+                target.contentDocument?.title === investorPackageTitle
+              ) {
+                autoPrint.current = null;
+                target.contentWindow?.print();
+              }
+            }}
             className="h-[600px] w-full rounded-xl border border-border bg-white"
           />
         </section>

@@ -77,8 +77,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ramilexe/fl-capital-backend
-          # Includes the existing Focus contract and the investor print fix.
-          ref: fe546a5bba491c58acc6fad59afdd4248bc7846e
+          # Includes the country ordering and consent INN expected by the live tests.
+          ref: 5d3df6fa80585f8c3114a3dd36f7748b0eb8fff7
           path: backend
           token: ${{ secrets.BACKEND_READ_TOKEN }}
           persist-credentials: false

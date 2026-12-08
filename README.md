@@ -120,7 +120,9 @@ CAPTURE_IMPERSONATION_STORIES=1 npm run test:e2e:headed -- e2e/impersonation-liv
 
 `/clients` uses the generated `/customers` API contract and requires backend-advertised customer capabilities. Version one is administrator-only and unavailable during impersonation. There is no production customer mock store. Telegram and middle name are required. Full identity details are fetched only through the audited reveal endpoint, held in component state, and hidden on timeout, page hiding or access-context changes.
 
-Consent generation currently uses a clearly labelled placeholder template; its signed attachment does not establish deal readiness. Deal actions and turnover are unavailable until the deal API is implemented.
+New printed consents use the contract template and include the customer's tax ID. The customer signs and dates the paper copy, and the employee uploads the signed scan. Deal actions and turnover are unavailable until the deal API is implemented.
+
+«Печать всего пакета» печатает шесть форм выбранной попытки тестирования одним заданием. Уже сформированные документы используются повторно. Отдельный просмотр и печать каждой формы остаются доступными.
 
 Run the real-stack customer checks:
 

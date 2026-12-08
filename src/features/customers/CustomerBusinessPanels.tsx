@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
-import { formatDateTime } from '@/shared/lib/date-time';
+import { formatCalendarDate, formatDateTime } from '@/shared/lib/date-time';
 import {
   customersApi,
   reviewKindLabels,
@@ -269,6 +269,21 @@ export function CustomerQuestionnaire({
   );
 }
 
+function ReviewExpiry({ expiresOn }: { expiresOn: string | null }) {
+  return (
+    <p className="mt-1 text-sm text-muted-foreground">
+      {expiresOn ? (
+        <>
+          Решение действует до{' '}
+          <time dateTime={expiresOn}>{formatCalendarDate(expiresOn)}</time>
+        </>
+      ) : (
+        'Срок действия решения не указан.'
+      )}
+    </p>
+  );
+}
+
 export function CustomerReviews({
   customer,
   personId,
@@ -325,6 +340,7 @@ export function CustomerReviews({
               Итоговый KYC{' '}
               {customer.customerType === 'company' ? 'организации' : 'клиента'}
             </strong>
+            {latest && <ReviewExpiry expiresOn={latest.expiresOn} />}
             {latest && !current && (
               <p className="mt-1 text-sm text-muted-foreground">
                 Предыдущее решение относится к старым данным или истекло.
@@ -351,6 +367,7 @@ export function CustomerReviews({
                     {reviewStateLabels[review.state]}
                   </Pill>
                 </div>
+                <ReviewExpiry expiresOn={review.expiresOn} />
                 <p className="mt-2 whitespace-pre-wrap">{review.evidence}</p>
                 {review.sourceCompanyCheckId != null && (
                   <p className="mt-2 text-xs text-muted-foreground">

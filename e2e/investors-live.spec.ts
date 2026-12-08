@@ -134,10 +134,85 @@ test('real investor workflow prints six templates, persists manual qualification
   await expect(
     panel.getByText('Ежегодное информационное сообщение', { exact: true }),
   ).toHaveCount(0);
+  await panel
+    .getByRole('button', { name: `Сформировать: ${forms[0]}`, exact: true })
+    .click();
+  const application = page.frameLocator(
+    `iframe[title="Печатная форма: ${forms[0]}"]`,
+  );
+  const applicationBody = await application.locator('body').innerHTML();
+  await panel.getByRole('button', { name: 'Закрыть предпросмотр' }).click();
+  const packageFrameTitle = 'Печатная форма: Пакет документов инвестора';
+  // Count calls to native print without opening a modal in headed runs.
+  await page.evaluate((title) => {
+    document.addEventListener(
+      'load',
+      (event) => {
+        const target = event.target;
+        if (
+          target instanceof HTMLIFrameElement &&
+          target.title === title &&
+          target.contentWindow
+        ) {
+          target.contentWindow.print = () => {
+            target.dataset.printCalls = String(
+              Number(target.dataset.printCalls ?? 0) + 1,
+            );
+          };
+        }
+      },
+      true,
+    );
+  }, packageFrameTitle);
+  await panel
+    .getByRole('button', { name: 'Печать всего пакета', exact: true })
+    .click();
+  const packageIframe = panel.locator(`iframe[title="${packageFrameTitle}"]`);
+  await expect(packageIframe).toHaveAttribute('data-print-calls', '1');
+  const sectionsInPackage = page
+    .frameLocator(`iframe[title="${packageFrameTitle}"]`)
+    .locator('body > section.investor-print-document');
+  await expect(sectionsInPackage).toHaveCount(forms.length);
+  expect(await sectionsInPackage.first().innerHTML()).toBe(applicationBody);
+  await expect(sectionsInPackage.nth(1).locator('.question')).toHaveCount(8);
+  await expect(sectionsInPackage.nth(3)).toContainText(/рисках/i);
+  await expect(sectionsInPackage.nth(5)).toContainText(
+    /оценке результатов тестирования/i,
+  );
+  await page.emulateMedia({ media: 'print' });
+  expect(
+    await sectionsInPackage
+      .nth(1)
+      .evaluate((element) => getComputedStyle(element).breakBefore),
+  ).toBe('page');
+  await page.emulateMedia({ media: null });
+  await panel
+    .getByRole('button', { name: 'Печать пакета ещё раз', exact: true })
+    .click();
+  await expect(packageIframe).toHaveAttribute('data-print-calls', '2');
+  if (process.env.E2E_HEADLESS === '1') {
+    const html = await page
+      .frameLocator(`iframe[title="${packageFrameTitle}"]`)
+      .locator('html')
+      .evaluate((element) => element.outerHTML);
+    const printPage = await browser.newPage();
+    try {
+      await printPage.setContent(`<!doctype html>${html}`);
+      const pdf = await printPage.pdf({
+        path: testInfo.outputPath('investor-print-package.pdf'),
+        preferCSSPageSize: true,
+      });
+      expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+      expect(pdf.length).toBeGreaterThan(1000);
+    } finally {
+      await printPage.context().close();
+    }
+  }
+  await panel.getByRole('button', { name: 'Закрыть предпросмотр' }).click();
   let firstHtml = '';
   for (const label of forms) {
     await panel
-      .getByRole('button', { name: `Сформировать: ${label}`, exact: true })
+      .getByRole('button', { name: `Открыть: ${label}`, exact: true })
       .click();
     const frame = page.frameLocator(`iframe[title="Печатная форма: ${label}"]`);
     await expect(frame.locator('body')).toContainText(
